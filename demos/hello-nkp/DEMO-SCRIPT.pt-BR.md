@@ -15,7 +15,7 @@
 - [ ] Opcional: UI do Kommander aberta em Workspace → Projects → CD
 - [ ] Uma branch pronta para o ato 2: `git switch -c demo/leak`
 - [ ] Guardrails instalados para o ato 5 ([como fazer](../../platform/policies/README.md#install-on-an-nkp-cluster))
-- [ ] Imagem adulterada pronta para o ato 5: `platform/policies/demo/tamper-image.sh` (exige login no GHCR com permissão de push)
+- [ ] Imagem adulterada pronta para o ato 5: Actions → **demo · tampered image** → Run workflow, depois cole o comando `render-pods.sh` do resumo da execução
 
 ```bash
 for e in dev:8081 staging:8082 prod:8083; do
@@ -105,7 +105,7 @@ ambientes, em três modos: dev audita, staging avisa, prod bloqueia."
 É um dry run no servidor, então nada é criado:
 
 ```bash
-platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
+bash platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
 ```
 
 **Mostrar:** dev aceita, staging aceita com avisos e prod rejeita. Ler uma
@@ -115,8 +115,8 @@ mensagem em voz alta: registry desconhecido, tag mutável, roda como root, sem l
 está no registry certo, fixada por digest e totalmente endurecida. Só falta a assinatura:
 
 ```bash
-platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
-platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
+bash platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
+bash platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
 ```
 
 **Mostrar:** prod rejeita o pod adulterado com *"image is not signed by the

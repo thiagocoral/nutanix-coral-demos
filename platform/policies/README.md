@@ -95,12 +95,15 @@ the package public is simpler, because the images hold nothing secret.
 ## Live demo: "the cluster says no"
 
 Every check below is a **server-side dry run**: it goes through the whole
-admission chain but creates nothing, so there is nothing to clean up.
+admission chain but creates nothing, so there is nothing to clean up. The
+presenter's laptop needs only `kubectl` and a copy of this repository (a
+`git clone`, or *Code → Download ZIP* on GitHub): the scripts use bash and sed
+from a stock macOS, and run from the repository root.
 
 **1. A typical "quick fix":** `nginx:latest`, as `kubectl run` would create it.
 
 ```bash
-platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
+bash platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
 ```
 
 dev admits it silently, staging admits it with a list of warnings, and prod
@@ -110,13 +113,17 @@ read-only root filesystem, Pod Security.
 **2. A tampered image in the right registry.** Someone with registry
 credentials pushes a modified copy of the real image, skipping the pipeline.
 It is in the allowed registry, pinned by digest and fully hardened, so only
-the signature can catch it. Needs `crane`, `yq` and a GHCR login that can
-push (see the script header).
+the signature can catch it.
+
+Prepare it before the demo, on GitHub: Actions → **demo · tampered image** →
+Run workflow. The runner copies the dev image, changes one label, pushes it
+as `:tampered` and checks that it carries no signature. Its summary shows the
+exact `render-pods.sh` command to paste on the laptop:
 
 ```bash
-platform/policies/demo/tamper-image.sh            # pushes :tampered, renders two pods
-platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
-platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
+bash platform/policies/demo/render-pods.sh <signed-ref> <tampered-ref>   # from the run summary
+bash platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
+bash platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
 ```
 
 The signed pod passes everywhere. The tampered one gets *"image is not signed
