@@ -4,6 +4,8 @@ This repository implements, step by step, the reference architecture
 *"DevSecOps de ponta a ponta integrado ao NKP Ultimate"* (Thiago Coral, Nutanix
 Brasil, Nov 2026). This page summarizes it and tracks what is implemented.
 
+![DevSecOps pipeline overview](images/pipeline-overview.svg)
+
 ## Principles
 
 | Principle | How this repo applies it |
@@ -46,20 +48,7 @@ Runtime and scan findings feed back into the team backlog.
 
 ## Where things run
 
-```mermaid
-flowchart LR
-  dev[Developer] -->|PR| gh[(GitHub repo<br/>app + manifests)]
-  gh -->|workflow| ci[GitHub Actions<br/>devsecops.yml]
-  ci -->|signed image + SBOM| reg[(GHCR / Harbor)]
-  ci -->|digest bump commit| gh
-  subgraph NKP[NKP cluster - behind VPN]
-    flux[Flux CD] --> devns[hello-nkp-dev]
-    flux --> stg[hello-nkp-staging]
-    flux --> prd[hello-nkp-prod]
-  end
-  flux -->|pull| gh
-  devns & stg & prd -->|pull image| reg
-```
+![GitOps delivery: CI never touches the cluster](images/gitops-flow.svg)
 
 The pipeline never connects to the cluster. That is what lets the same demo run
 on any NKP cluster that can reach GitHub and the registry, including HPOC

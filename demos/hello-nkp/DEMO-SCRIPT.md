@@ -23,7 +23,7 @@ done
 
 ## Act 1: The picture (3 min)
 
-**Show:** [architecture](../../docs/architecture.md), the 8-stage diagram and the 12 steps / 6 gates table.
+**Show:** the [pipeline overview](../../docs/images/pipeline-overview.svg) (12 steps, 6 gates), then the [GitOps flow](../../docs/images/gitops-flow.svg).
 
 **Say:** "Security is not one tool at the end. It is a set of gates along the
 way. Some run in the pipeline (shift-left), some are enforced by the platform
@@ -94,7 +94,7 @@ Repeat for prod if time allows (prod runs 2 replicas, so the pod name alternates
 
 ## Act 5: Adopt in phases (3 min)
 
-**Show:** [maturity model](../../docs/pipeline/maturity-model.md) and the caller workflow:
+**Show:** the [maturity levels](../../docs/images/maturity-levels.svg) and the caller workflow:
 
 ```yaml
 maturity-level: 2

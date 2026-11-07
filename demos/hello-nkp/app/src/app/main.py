@@ -40,7 +40,7 @@ def info() -> dict[str, str]:
         "version": APP_VERSION,
         "environment": ENVIRONMENT,
         "message": MESSAGE,
-        "pod": socket.gethostname(),
+        "pod": os.getenv("POD_NAME") or socket.gethostname(),
         "started_at": STARTED_AT.isoformat(timespec="seconds"),
     }
 

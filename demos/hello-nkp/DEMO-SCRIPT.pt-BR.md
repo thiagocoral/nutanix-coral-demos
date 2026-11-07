@@ -23,7 +23,7 @@ done
 
 ## Ato 1: O cenário (3 min)
 
-**Mostrar:** a [arquitetura](../../docs/architecture.md), o desenho das 8 etapas e a tabela de 12 passos / 6 gates.
+**Mostrar:** a [visão geral da esteira](../../docs/images/pipeline-overview.svg) (12 passos, 6 gates) e depois o [fluxo GitOps](../../docs/images/gitops-flow.svg).
 
 **Falar:** "Segurança não é uma ferramenta no final, é uma sequência de
 portões ao longo do caminho. Alguns rodam na esteira (shift-left), outros são
@@ -95,7 +95,7 @@ Repetir para prod se houver tempo (prod roda 2 réplicas, então o nome do pod a
 
 ## Ato 5: Adoção em fases (3 min)
 
-**Mostrar:** o [modelo de maturidade](../../docs/pipeline/maturity-model.md) e o workflow chamador:
+**Mostrar:** os [níveis de maturidade](../../docs/images/maturity-levels.svg) e o workflow chamador:
 
 ```yaml
 maturity-level: 2

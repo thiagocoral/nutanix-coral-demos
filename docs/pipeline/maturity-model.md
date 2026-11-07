@@ -14,6 +14,8 @@ jobs:
       enforce-gates: G1,G3     # which gates block; the others only report
 ```
 
+![Pipeline maturity levels](../images/maturity-levels.svg)
+
 ## Levels
 
 | Level | Phase (reference roadmap) | Adds | Gates |

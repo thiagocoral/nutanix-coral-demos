@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="title desc">
+  <title id="title">Adopt in phases: pipeline maturity levels</title>
+  <desc id="desc">Four levels like a staircase. Level 0 foundation: lint, tests, build, push, GitOps to dev, PR promotion. Level 1 shift-left: secret scan, SAST, SCA and IaC, gates G1 and G2. Level 2 supply chain: image scan before push, SBOM, Cosign signature, attestation, signature check on promotion, gate G3. Level 3 runtime and governance (planned): admission, Harbor blocking, network policies, Falco, DAST. Each gate reports first and enforces once the baseline is clean.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B42318"/>
+    </marker>
+    <linearGradient id="enforce" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#FFF7E6"/>
+      <stop offset="1" stop-color="#FDECEC"/>
+    </linearGradient>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #131313; }
+      .sub { font-size: 13.5px; fill: #5B5B6B; }
+      .lvl-h { font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+      .phase { font-size: 12px; fill: #FFFFFF; opacity: .85; }
+      .item { font-size: 12.5px; fill: #2B2B3B; }
+      .item-p { font-size: 12.5px; fill: #5B5B6B; }
+      .gate-t { font-size: 11px; font-weight: 700; fill: #B42318; text-anchor: middle; }
+      .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; fill: #E9E6FF; }
+      .code-k { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; fill: #9C87FF; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="469" rx="16" fill="#FFFFFF" stroke="#E5E5EE"/>
+
+  <text class="h1" x="40" y="48">Adopt in phases: pipeline maturity levels</text>
+  <text class="sub" x="40" y="72">Start small, add controls over time. Raising a level is a one-line change.</text>
+
+  <g transform="translate(850,22)">
+    <rect width="317" height="62" rx="10" fill="#131313"/>
+    <text class="code-k" x="16" y="26">maturity-level<tspan class="code">: 2</tspan></text>
+    <text class="code-k" x="16" y="47">enforce-gates<tspan class="code">: G1,G3</tspan></text>
+  </g>
+
+  <!-- Level 0 -->
+  <g transform="translate(33,230)">
+    <rect width="272" height="150" rx="12" fill="#F4F5F7" stroke="#D0D5DD"/>
+    <path d="M0,12 a12,12 0 0 1 12,-12 h248 a12,12 0 0 1 12,12 v34 h-272 z" fill="#475467"/>
+    <text class="lvl-h" x="16" y="22">Level 0 · Foundation</text>
+    <text class="phase" x="16" y="39">Phase 0 · days 0–30</text>
+    <text class="item" x="16" y="70">• Lint + unit tests</text>
+    <text class="item" x="16" y="90">• Build, push with immutable tag</text>
+    <text class="item" x="16" y="110">• GitOps deploy to dev (Flux)</text>
+    <text class="item" x="16" y="130">• PR promotion to staging / prod</text>
+  </g>
+
+  <!-- Level 1 -->
+  <g transform="translate(321,180)">
+    <rect width="272" height="200" rx="12" fill="#EEF4FF" stroke="#B9CEF7"/>
+    <path d="M0,12 a12,12 0 0 1 12,-12 h248 a12,12 0 0 1 12,12 v34 h-272 z" fill="#2E6BE6"/>
+    <text class="lvl-h" x="16" y="22">Level 1 · Shift-left</text>
+    <text class="phase" x="16" y="39">Phase 1 · days 30–60</text>
+    <text class="item" x="16" y="70">+ Secret scan · Gitleaks</text>
+    <text class="item" x="16" y="90">+ SAST · Semgrep CE</text>
+    <text class="item" x="16" y="110">+ SCA + IaC · Trivy</text>
+    <text class="item" x="16" y="130">+ pre-commit on laptops</text>
+    <rect x="16" y="152" width="56" height="22" rx="11" fill="#FDECEC" stroke="#F2A6A6"/><text class="gate-t" x="44" y="167">G1</text>
+    <rect x="80" y="152" width="56" height="22" rx="11" fill="#FDECEC" stroke="#F2A6A6"/><text class="gate-t" x="108" y="167">G2</text>
+  </g>
+
+  <!-- Level 2 -->
+  <g transform="translate(609,130)">
+    <rect width="272" height="250" rx="12" fill="#F4F1FF" stroke="#CDBFFC"/>
+    <path d="M0,12 a12,12 0 0 1 12,-12 h248 a12,12 0 0 1 12,12 v34 h-272 z" fill="#7855FA"/>
+    <text class="lvl-h" x="16" y="22">Level 2 · Supply chain</text>
+    <text class="phase" x="16" y="39">Phase 2 · days 60–120</text>
+    <text class="item" x="16" y="70">+ Image scan before the push</text>
+    <text class="item" x="16" y="90">+ SBOM · Syft (CycloneDX, SPDX)</text>
+    <text class="item" x="16" y="110">+ Cosign keyless signature</text>
+    <text class="item" x="16" y="130">+ SBOM attestation, SLSA provenance</text>
+    <text class="item" x="16" y="150">+ Signature check on promotion</text>
+    <rect x="16" y="202" width="56" height="22" rx="11" fill="#FDECEC" stroke="#F2A6A6"/><text class="gate-t" x="44" y="217">G3</text>
+    <text x="84" y="217" style="font-size:12px;fill:#5B3FD6;font-weight:700">← demos run here</text>
+  </g>
+
+  <!-- Level 3 (planned) -->
+  <g transform="translate(897,96)">
+    <rect width="270" height="284" rx="12" fill="#FFFFFF" stroke="#12A39A" stroke-dasharray="6 4"/>
+    <path d="M0,12 a12,12 0 0 1 12,-12 h246 a12,12 0 0 1 12,12 v34 h-270 z" fill="#12A39A"/>
+    <text class="lvl-h" x="16" y="22">Level 3 · Runtime &amp; governance</text>
+    <text class="phase" x="16" y="39">Phase 3 · days 120–180 · planned</text>
+    <text class="item-p" x="16" y="70">+ Admission: signed images only</text>
+    <text class="item-p" x="16" y="90">+ Allowed registry, no :latest</text>
+    <text class="item-p" x="16" y="110">+ Harbor blocks vulnerable pulls</text>
+    <text class="item-p" x="16" y="130">+ NetworkPolicy, Istio mTLS STRICT</text>
+    <text class="item-p" x="16" y="150">+ Falco runtime detection</text>
+    <text class="item-p" x="16" y="170">+ DAST (ZAP) against staging</text>
+    <rect x="16" y="236" width="56" height="22" rx="11" fill="#FFFFFF" stroke="#F2A6A6" stroke-dasharray="4 3"/><text class="gate-t" x="44" y="251">G4</text>
+    <rect x="80" y="236" width="56" height="22" rx="11" fill="#FFFFFF" stroke="#F2A6A6" stroke-dasharray="4 3"/><text class="gate-t" x="108" y="251">G5</text>
+    <rect x="144" y="236" width="56" height="22" rx="11" fill="#FFFFFF" stroke="#F2A6A6" stroke-dasharray="4 3"/><text class="gate-t" x="172" y="251">G6</text>
+  </g>
+
+  <!-- report -> enforce -->
+  <rect x="33" y="398" width="1134" height="50" rx="12" fill="url(#enforce)"/>
+  <text x="52" y="428" style="font-size:13px;font-weight:700;fill:#8A5A00">report</text>
+  <path d="M104,423 H196" stroke="#B42318" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="206" y="428" style="font-size:13px;font-weight:700;fill:#B42318">enforce</text>
+  <text x="282" y="428" style="font-size:12.5px;fill:#3B3B4B">Every gate first reports (visibility, no friction), then blocks once the baseline is clean (2–4 sprints). On the cluster: dryrun → warn → deny, prod first.</text>
+</svg>

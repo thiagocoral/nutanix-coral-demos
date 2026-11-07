@@ -47,6 +47,16 @@ pip install pre-commit && pre-commit install   # gitleaks, ruff, yaml checks on 
 - [ ] Demo scripts EN + PT-BR, with preparation, acts, reset and troubleshooting
 - [ ] A partner with no internal access can follow it (no internal-only links required)
 
+## Images and diagrams
+
+- **Diagrams are hand-written SVG** in `docs/images/` (or `demos/<demo>/images/`), so they stay
+  diffable and editable in any text editor. Keep the palette: Nutanix iris `#7855FA`,
+  charcoal `#131313`, gates in red, planned items dashed.
+- Draw on an opaque white background so the image reads well in GitHub's light and dark themes.
+- **Screenshots** go in `demos/<demo>/images/` as `.jpg`/`.png`. No customer data, real
+  hostnames, IPs or tokens in any image.
+- Every image needs an alt text, and each SVG a `<title>` and `<desc>`.
+
 ## Changing the pipeline
 
 `devsecops.yml` is shared by every demo, so changes there affect all of them.

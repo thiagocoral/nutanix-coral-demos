@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title desc">
+  <title id="title">DevSecOps pipeline: commit to production on NKP</title>
+  <desc id="desc">Twelve steps. CI on GitHub Actions: commit with secret scan (G1), lint and tests, SAST and SCA/IaC (G2), build, image scan before push (G3), signature and SBOM. CD on NKP: push to registry (G4 planned), GitOps digest commit, Flux reconciles, admission control (G5 planned), runtime protection (G6 planned), environments dev, staging and prod promoted by pull request.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9A9AB0"/>
+    </marker>
+    <marker id="arrow-light" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#FFFFFF"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #131313; }
+      .sub { font-size: 13.5px; fill: #5B5B6B; }
+      .section { font-size: 11.5px; font-weight: 700; fill: #7855FA; letter-spacing: 1.2px; }
+      .card { fill: #F7F7FB; stroke: #DCDCE8; stroke-width: 1.2; }
+      .card-planned { fill: #FFFFFF; stroke: #B8B8C8; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .num { font-size: 11.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .ttl { font-size: 14.5px; font-weight: 700; fill: #131313; }
+      .ttl-planned { font-size: 14.5px; font-weight: 700; fill: #6B6B7B; }
+      .tool { font-size: 12px; fill: #4B4B5B; }
+      .lvl { font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .gate { fill: #FDECEC; stroke: #F2A6A6; stroke-width: 1; }
+      .gate-planned { fill: #FFFFFF; stroke: #F2A6A6; stroke-width: 1; stroke-dasharray: 4 3; }
+      .gate-t { font-size: 11px; font-weight: 700; fill: #B42318; text-anchor: middle; }
+      .native { fill: #F1EDFF; stroke: #C9BCFB; stroke-width: 1; }
+      .native-t { font-size: 11px; font-weight: 700; fill: #5B3FD6; text-anchor: middle; }
+      .flow { stroke: #9A9AB0; stroke-width: 1.6; fill: none; }
+      .env-t { font-size: 12.5px; font-weight: 700; fill: #131313; text-anchor: middle; }
+      .legend { font-size: 12px; fill: #3B3B4B; }
+      .legend-b { font-size: 12px; font-weight: 700; fill: #131313; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="629" rx="16" fill="#FFFFFF" stroke="#E5E5EE"/>
+
+  <text class="h1" x="40" y="48">DevSecOps pipeline: commit to production on NKP</text>
+  <text class="sub" x="40" y="72">Open-source Stack A · GitHub Actions + Flux · every gate reports before it enforces · CI never touches the cluster</text>
+
+  <!-- ============ CI row (left to right) ============ -->
+  <text class="section" x="36" y="106">CI · SHIFT-LEFT — THE ARTIFACT IS BORN VERIFIED (GITHUB ACTIONS)</text>
+
+  <!-- 1 Commit / PR -->
+  <g transform="translate(33,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">1</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#2E6BE6"/><text class="lvl" x="124" y="27">L1</text>
+    <text class="ttl" x="14" y="58">Commit / PR</text>
+    <text class="tool" x="14" y="80">pre-commit hooks</text>
+    <text class="tool" x="14" y="97">Gitleaks (history)</text>
+    <rect class="gate" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G1 secret → block</text>
+  </g>
+  <!-- 2 Lint + tests -->
+  <g transform="translate(197,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">2</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#475467"/><text class="lvl" x="124" y="27">L0</text>
+    <text class="ttl" x="14" y="58">Lint + tests</text>
+    <text class="tool" x="14" y="80">Ruff · Pytest</text>
+    <text class="tool" x="14" y="97">ephemeral runner</text>
+  </g>
+  <!-- 3 SAST -->
+  <g transform="translate(361,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">3</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#2E6BE6"/><text class="lvl" x="124" y="27">L1</text>
+    <text class="ttl" x="14" y="58">SAST</text>
+    <text class="tool" x="14" y="80">Semgrep CE</text>
+    <text class="tool" x="14" y="97">Python · Dockerfile</text>
+    <rect class="gate" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G2 critical → fail</text>
+  </g>
+  <!-- 4 SCA + IaC -->
+  <g transform="translate(525,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">4</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#2E6BE6"/><text class="lvl" x="124" y="27">L1</text>
+    <text class="ttl" x="14" y="58">SCA + IaC</text>
+    <text class="tool" x="14" y="80">Trivy fs · config</text>
+    <text class="tool" x="14" y="97">rendered overlays</text>
+    <rect class="gate" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G2 critical → fail</text>
+  </g>
+  <!-- 5 Build -->
+  <g transform="translate(689,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">5</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#475467"/><text class="lvl" x="124" y="27">L0</text>
+    <text class="ttl" x="14" y="58">Build</text>
+    <text class="tool" x="14" y="80">BuildKit (cached)</text>
+    <text class="tool" x="14" y="97">slim · non-root</text>
+  </g>
+  <!-- 6 Image scan -->
+  <g transform="translate(853,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">6</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#7855FA"/><text class="lvl" x="124" y="27">L2</text>
+    <text class="ttl" x="14" y="58">Image scan</text>
+    <text class="tool" x="14" y="80">Trivy image</text>
+    <text class="tool" x="14" y="97">before the push</text>
+    <rect class="gate" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G3 CVE → no push</text>
+  </g>
+  <!-- 7 Sign + SBOM -->
+  <g transform="translate(1017,120)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">7</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#7855FA"/><text class="lvl" x="124" y="27">L2</text>
+    <text class="ttl" x="14" y="58">Sign + SBOM</text>
+    <text class="tool" x="14" y="80">Cosign keyless</text>
+    <text class="tool" x="14" y="97">Syft · SLSA prov.</text>
+  </g>
+
+  <path class="flow" d="M185,200 H195" marker-end="url(#arrow)"/>
+  <path class="flow" d="M349,200 H359" marker-end="url(#arrow)"/>
+  <path class="flow" d="M513,200 H523" marker-end="url(#arrow)"/>
+  <path class="flow" d="M677,200 H687" marker-end="url(#arrow)"/>
+  <path class="flow" d="M841,200 H851" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1005,200 H1015" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1092,282 V346" marker-end="url(#arrow)"/>
+
+  <!-- ============ CD row (right to left) ============ -->
+  <text class="section" x="36" y="330">CD · SHIELD-RIGHT — ONLY WHAT WAS VERIFIED RUNS (NKP)</text>
+
+  <!-- 8 Push -->
+  <g transform="translate(1017,350)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">8</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#475467"/><text class="lvl" x="124" y="27">L0</text>
+    <text class="ttl" x="14" y="58">Push</text>
+    <text class="tool" x="14" y="80">GHCR → Harbor</text>
+    <text class="tool" x="14" y="97">immutable tags only</text>
+    <rect class="gate-planned" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G4 vuln → no pull</text>
+  </g>
+  <!-- 9 GitOps commit -->
+  <g transform="translate(853,350)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">9</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#475467"/><text class="lvl" x="124" y="27">L0</text>
+    <text class="ttl" x="14" y="58">GitOps commit</text>
+    <text class="tool" x="14" y="80">digest pinned in</text>
+    <text class="tool" x="14" y="97">overlays/dev (Git)</text>
+  </g>
+  <!-- 10 Flux on NKP -->
+  <g transform="translate(689,350)">
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">10</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#475467"/><text class="lvl" x="124" y="27">L0</text>
+    <text class="ttl" x="14" y="58">Flux on NKP</text>
+    <text class="tool" x="14" y="80">pulls from Git</text>
+    <text class="tool" x="14" y="97">drift auto-corrected</text>
+    <rect class="native" x="10" y="122" width="130" height="24" rx="12"/><text class="native-t" x="75" y="138">native in NKP</text>
+  </g>
+  <!-- 11 Admission (planned) -->
+  <g transform="translate(525,350)">
+    <rect class="card-planned" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#8A8A9A"/><text class="num" x="22" y="28">11</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#12A39A"/><text class="lvl" x="124" y="27">L3</text>
+    <text class="ttl-planned" x="14" y="58">Admission</text>
+    <text class="tool" x="14" y="80">signed + allowed</text>
+    <text class="tool" x="14" y="97">registry, no :latest</text>
+    <rect class="gate-planned" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G5 policy → reject</text>
+  </g>
+  <!-- 12 Runtime (planned) -->
+  <g transform="translate(361,350)">
+    <rect class="card-planned" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#8A8A9A"/><text class="num" x="22" y="28">12</text>
+    <rect x="108" y="13" width="32" height="20" rx="10" fill="#12A39A"/><text class="lvl" x="124" y="27">L3</text>
+    <text class="ttl-planned" x="14" y="58">Runtime</text>
+    <text class="tool" x="14" y="80">Cilium · Istio mTLS</text>
+    <text class="tool" x="14" y="97">Falco (eBPF)</text>
+    <rect class="gate-planned" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G6 anomaly → alert</text>
+  </g>
+
+  <path class="flow" d="M1015,430 H1005" marker-end="url(#arrow)"/>
+  <path class="flow" d="M851,430 H841" marker-end="url(#arrow)"/>
+  <path class="flow" d="M687,430 H677" marker-end="url(#arrow)"/>
+  <path class="flow" d="M523,430 H513" marker-end="url(#arrow)"/>
+  <path class="flow" d="M359,430 H349" marker-end="url(#arrow)"/>
+
+  <!-- Environments -->
+  <g transform="translate(33,350)">
+    <rect width="314" height="160" rx="12" fill="#131313"/>
+    <text x="16" y="30" style="font-size:14.5px;font-weight:700;fill:#FFFFFF">Environments</text>
+    <text x="16" y="49" style="font-size:12px;fill:#B9B9C9">same digest, promoted forward</text>
+    <rect x="16" y="66" width="74" height="30" rx="15" fill="#1FDDE9"/><text class="env-t" x="53" y="86">dev</text>
+    <path d="M94,81 H112" stroke="#FFFFFF" stroke-width="1.6" marker-end="url(#arrow-light)"/>
+    <rect x="116" y="66" width="96" height="30" rx="15" fill="#F7B500"/><text class="env-t" x="164" y="86">staging</text>
+    <path d="M216,81 H234" stroke="#FFFFFF" stroke-width="1.6" marker-end="url(#arrow-light)"/>
+    <rect x="238" y="66" width="62" height="30" rx="15" fill="#3ECF8E"/><text class="env-t" x="269" y="86">prod</text>
+    <text x="16" y="122" style="font-size:12px;fill:#D0D0DC">dev · automatic on every merge</text>
+    <text x="16" y="141" style="font-size:12px;fill:#D0D0DC">staging, prod · signature check + PR review</text>
+  </g>
+
+  <!-- ============ Legend ============ -->
+  <text class="legend-b" x="40" y="556">Maturity level</text>
+  <rect x="150" y="542" width="28" height="19" rx="9.5" fill="#475467"/><text class="lvl" x="164" y="556">L0</text>
+  <text class="legend" x="184" y="556">Foundation</text>
+  <rect x="268" y="542" width="28" height="19" rx="9.5" fill="#2E6BE6"/><text class="lvl" x="282" y="556">L1</text>
+  <text class="legend" x="302" y="556">Shift-left</text>
+  <rect x="378" y="542" width="28" height="19" rx="9.5" fill="#7855FA"/><text class="lvl" x="392" y="556">L2</text>
+  <text class="legend" x="412" y="556">Supply chain</text>
+  <rect x="508" y="542" width="28" height="19" rx="9.5" fill="#12A39A"/><text class="lvl" x="522" y="556">L3</text>
+  <text class="legend" x="542" y="556">Runtime &amp; governance</text>
+
+  <text class="legend-b" x="40" y="594">Legend</text>
+  <rect class="gate" x="150" y="580" width="40" height="19" rx="9.5"/><text class="gate-t" x="170" y="594">Gn</text>
+  <text class="legend" x="198" y="594">gate: report → enforce</text>
+  <rect class="native" x="356" y="580" width="40" height="19" rx="9.5"/>
+  <text class="legend" x="404" y="594">native in NKP Ultimate</text>
+  <rect class="card-planned" x="562" y="580" width="40" height="19" rx="6"/>
+  <text class="legend" x="610" y="594">planned (see roadmap)</text>
+
+  <rect x="860" y="536" width="307" height="70" rx="12" fill="#F1EDFF"/>
+  <text x="876" y="561" style="font-size:12.5px;font-weight:700;fill:#3B2A99">CI never logs into the cluster.</text>
+  <text x="876" y="580" style="font-size:12px;fill:#3B2A99">Flux pulls from Git, so the same demo runs</text>
+  <text x="876" y="597" style="font-size:12px;fill:#3B2A99">on any NKP, even behind a VPN or firewall.</text>
+</svg>

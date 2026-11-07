@@ -14,6 +14,14 @@ It is also the **template for new demos**. Run `python scripts/new-demo.py <name
 | Environments | `hello-nkp-dev`, `hello-nkp-staging`, `hello-nkp-prod` |
 | Demo script | [English](DEMO-SCRIPT.md) · [Português](DEMO-SCRIPT.pt-BR.md) |
 
+| dev | staging | prod |
+|---|---|---|
+| ![dev](images/env-dev.jpg) | ![staging](images/env-staging.jpg) | ![prod](images/env-prod.jpg) |
+
+The pipeline that delivers it:
+
+![DevSecOps pipeline overview](../../docs/images/pipeline-overview.svg)
+
 ## Layout
 
 ```text

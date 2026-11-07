@@ -31,6 +31,10 @@ spec:
           env:
             - name: ENVIRONMENT
               value: base
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
           # Optional secrets: create a Secret named hello-nkp-secrets (see
           # docs/guides/secrets.md) and its keys become env vars. The app
           # still starts if the Secret does not exist.

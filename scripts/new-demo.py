@@ -136,7 +136,13 @@ def main() -> int:
         sys.exit(f"{dst} or {workflow} already exists")
 
     ignore = shutil.ignore_patterns(
-        "__pycache__", ".pytest_cache", ".ruff_cache", ".venv", "*.md", "*.xml"
+        "__pycache__",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".venv",
+        "*.md",
+        "*.xml",
+        "images",
     )
     shutil.copytree(src, dst, ignore=ignore)
 

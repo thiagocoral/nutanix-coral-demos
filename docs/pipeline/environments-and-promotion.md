@@ -17,6 +17,10 @@ moving forward.
 
 ## Flow
 
+![GitOps delivery: CI never touches the cluster](../images/gitops-flow.svg)
+
+Step by step:
+
 ```mermaid
 sequenceDiagram
   autonumber

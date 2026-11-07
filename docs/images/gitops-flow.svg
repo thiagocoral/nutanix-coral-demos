@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">GitOps delivery: CI never touches the cluster</title>
+  <desc id="desc">1. Developer opens a pull request on GitHub. 2. GitHub Actions runs the DevSecOps pipeline. 3. It pushes a signed image and SBOM to the registry (GHCR, later Harbor on NKP). 4. It commits the new image digest to the dev overlay; promotion to staging and prod is a pull request. 5. Flux on the NKP cluster, inside the Nutanix VPN or customer network, pulls the desired state from Git. 6. The nodes pull the image from the registry.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5B5B6B"/>
+    </marker>
+    <marker id="arrow-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7855FA"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #131313; }
+      .sub { font-size: 13.5px; fill: #5B5B6B; }
+      .box { fill: #F7F7FB; stroke: #DCDCE8; stroke-width: 1.2; }
+      .bt { font-size: 15px; font-weight: 700; fill: #131313; }
+      .bs { font-size: 12px; fill: #4B4B5B; }
+      .flow { stroke: #5B5B6B; stroke-width: 1.8; fill: none; }
+      .flow-p { stroke: #7855FA; stroke-width: 2; fill: none; }
+      .step { font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .lbl { font-size: 12px; fill: #2B2B3B; }
+      .lbl-p { font-size: 12px; fill: #5B3FD6; font-weight: 700; }
+      .ns-t { font-size: 12.5px; font-weight: 700; fill: #131313; text-anchor: middle; }
+      .ns-s { font-size: 10.5px; fill: #3B3B4B; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="499" rx="16" fill="#FFFFFF" stroke="#E5E5EE"/>
+
+  <text class="h1" x="40" y="48">GitOps delivery: CI never touches the cluster</text>
+  <text class="sub" x="40" y="72">Git holds the desired state. Flux on NKP pulls it, so no cluster credentials live in CI and nothing needs inbound access.</text>
+
+  <!-- Developer -->
+  <g transform="translate(40,175)">
+    <rect class="box" width="140" height="74" rx="12"/>
+    <text class="bt" x="16" y="32">Developer</text>
+    <text class="bs" x="16" y="52">code, PRs, reviews</text>
+  </g>
+
+  <!-- GitHub repo -->
+  <g transform="translate(250,150)">
+    <rect class="box" width="230" height="124" rx="12"/>
+    <text class="bt" x="16" y="30">GitHub repository</text>
+    <text class="bs" x="16" y="52">app/ · Dockerfile · tests</text>
+    <text class="bs" x="16" y="70">deploy/overlays/dev|staging|prod</text>
+    <text class="bs" x="16" y="88">PR = change request + approval</text>
+    <text class="bs" x="16" y="106">single source of truth</text>
+  </g>
+
+  <!-- GitHub Actions -->
+  <g transform="translate(250,350)">
+    <rect width="230" height="96" rx="12" fill="#131313"/>
+    <text x="16" y="30" style="font-size:15px;font-weight:700;fill:#FFFFFF">GitHub Actions</text>
+    <text x="16" y="52" style="font-size:12px;fill:#D0D0DC">devsecops.yml · gates G1–G3</text>
+    <text x="16" y="70" style="font-size:12px;fill:#D0D0DC">promote.yml · signature check</text>
+    <text x="16" y="88" style="font-size:12px;fill:#9C87FF">later: runners on NKP (ARC)</text>
+  </g>
+
+  <!-- Registry -->
+  <g transform="translate(540,350)">
+    <rect class="box" width="190" height="96" rx="12"/>
+    <text class="bt" x="16" y="30">Registry</text>
+    <text class="bs" x="16" y="52">GHCR → Harbor on NKP</text>
+    <text class="bs" x="16" y="70">signed image + SBOM</text>
+    <text class="bs" x="16" y="88">immutable digests</text>
+  </g>
+
+  <!-- Boundary + NKP -->
+  <rect x="800" y="96" width="370" height="380" rx="16" fill="#FAFAFD" stroke="#9A9AB0" stroke-dasharray="7 5"/>
+  <text x="818" y="120" style="font-size:11.5px;font-weight:700;fill:#6B6B7B;letter-spacing:1.1px">NUTANIX VPN / CUSTOMER NETWORK</text>
+  <g transform="translate(818,134)">
+    <rect width="334" height="324" rx="14" fill="#F4F1FF" stroke="#CDBFFC"/>
+    <text x="16" y="28" style="font-size:15px;font-weight:700;fill:#3B2A99">NKP cluster</text>
+    <text x="16" y="46" style="font-size:12px;fill:#5B3FD6">Kommander · Projects · Continuous Deployment</text>
+    <rect x="16" y="62" width="302" height="58" rx="10" fill="#7855FA"/>
+    <text x="32" y="88" style="font-size:14px;font-weight:700;fill:#FFFFFF">Flux CD (native)</text>
+    <text x="32" y="106" style="font-size:12px;fill:#E9E6FF">reconciles each overlay · fixes drift</text>
+    <path d="M60,122 V150" class="flow-p" marker-end="url(#arrow-p)"/>
+    <path d="M167,122 V150" class="flow-p" marker-end="url(#arrow-p)"/>
+    <path d="M274,122 V150" class="flow-p" marker-end="url(#arrow-p)"/>
+    <rect x="16" y="154" width="90" height="62" rx="10" fill="#FFFFFF" stroke="#1FDDE9" stroke-width="2"/>
+    <rect x="16" y="154" width="90" height="8" rx="4" fill="#1FDDE9"/>
+    <text class="ns-t" x="61" y="186">dev</text><text class="ns-s" x="61" y="204">auto on merge</text>
+    <rect x="122" y="154" width="90" height="62" rx="10" fill="#FFFFFF" stroke="#F7B500" stroke-width="2"/>
+    <rect x="122" y="154" width="90" height="8" rx="4" fill="#F7B500"/>
+    <text class="ns-t" x="167" y="186">staging</text><text class="ns-s" x="167" y="204">promotion PR</text>
+    <rect x="228" y="154" width="90" height="62" rx="10" fill="#FFFFFF" stroke="#3ECF8E" stroke-width="2"/>
+    <rect x="228" y="154" width="90" height="8" rx="4" fill="#3ECF8E"/>
+    <text class="ns-t" x="273" y="186">prod</text><text class="ns-s" x="273" y="204">promotion PR</text>
+    <text x="16" y="246" style="font-size:12px;fill:#3B2A99">Guardrails on the platform (level 3):</text>
+    <text x="16" y="264" style="font-size:12px;fill:#5B3FD6">Gatekeeper / Kyverno · Cilium · Istio mTLS</text>
+    <text x="16" y="282" style="font-size:12px;fill:#5B3FD6">NKP observability · Velero / NDK</text>
+    <text x="16" y="306" style="font-size:11px;fill:#6B6B7B">any NKP with outbound access to Git + registry</text>
+  </g>
+
+  <!-- 1 PR -->
+  <path class="flow" d="M182,212 H246" marker-end="url(#arrow)"/>
+  <circle cx="214" cy="194" r="10" fill="#131313"/><text class="step" x="214" y="198">1</text>
+  <text class="lbl" x="196" y="232">PR</text>
+
+  <!-- 2 trigger CI (down) -->
+  <path class="flow" d="M320,276 V346" marker-end="url(#arrow)"/>
+  <circle cx="304" cy="306" r="10" fill="#131313"/><text class="step" x="304" y="310">2</text>
+  <text class="lbl" x="262" y="330">run CI</text>
+
+  <!-- 4 digest commit (up) -->
+  <path class="flow" d="M410,346 V278" marker-end="url(#arrow)"/>
+  <circle cx="426" cy="306" r="10" fill="#131313"/><text class="step" x="426" y="310">4</text>
+  <text class="lbl" x="440" y="300">digest commit</text>
+  <text class="lbl" x="440" y="316">promotion PRs</text>
+
+  <!-- 3 push -->
+  <path class="flow" d="M482,398 H536" marker-end="url(#arrow)"/>
+  <circle cx="509" cy="380" r="10" fill="#131313"/><text class="step" x="509" y="384">3</text>
+  <text class="lbl" x="490" y="420">push</text>
+
+  <!-- 5 Flux pulls Git (arrow from cluster to repo) -->
+  <path class="flow-p" d="M834,226 H484" marker-end="url(#arrow-p)"/>
+  <circle cx="640" cy="208" r="10" fill="#7855FA"/><text class="step" x="640" y="212">5</text>
+  <text class="lbl-p" x="656" y="212">Flux pulls desired state</text>
+  <text class="lbl" x="560" y="246">outbound HTTPS only · works behind VPN</text>
+
+  <!-- 6 nodes pull image -->
+  <path class="flow-p" d="M816,398 H734" marker-end="url(#arrow-p)"/>
+  <circle cx="775" cy="380" r="10" fill="#7855FA"/><text class="step" x="775" y="384">6</text>
+  <text class="lbl-p" x="740" y="420">pull image</text>
+
+  <!-- no credentials -->
+  <rect x="40" y="374" width="190" height="72" rx="12" fill="#FDECEC" stroke="#F2A6A6"/>
+  <text x="56" y="400" style="font-size:13px;font-weight:700;fill:#B42318">✕ no kubeconfig in CI</text>
+  <text x="56" y="419" style="font-size:12px;fill:#7A271A">nothing to steal, nothing</text>
+  <text x="56" y="435" style="font-size:12px;fill:#7A271A">to open on the firewall</text>
+</svg>

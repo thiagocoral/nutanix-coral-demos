@@ -22,16 +22,29 @@ and Kustomize overlays for `dev`, `staging` and `prod`.
 
 ## The pipeline at a glance
 
-```text
- PR ─▶ L0 lint+tests ─▶ L1 G1 secrets · G2 SAST/SCA/IaC ─▶ L2 G3 image scan ─▶ push
-        ─▶ SBOM + Cosign signature ─▶ digest committed to overlays/dev ─▶ Flux on NKP
-        ─▶ promote (signature re-verified, PR) ─▶ staging ─▶ prod
-```
+![DevSecOps pipeline: 12 steps from commit to production on NKP, with gates G1 to G6](docs/images/pipeline-overview.svg)
 
 - 100% free / open source: GitHub Actions, Gitleaks, Semgrep CE, Trivy, Syft, Cosign, Flux
 - **Adopt in phases:** `maturity-level` 0–3, and every gate can `report` before it `enforce`s
 - **CI never touches the cluster:** GitOps pull model, which works behind VPNs and firewalls
 - Roadmap to **100% on-prem**: Harbor on NKP, runners on NKP, Forgejo + Tekton
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/pipeline/maturity-model.md"><img src="docs/images/maturity-levels.svg" alt="Pipeline maturity levels 0 to 3"></a></td>
+    <td width="50%"><a href="docs/pipeline/environments-and-promotion.md"><img src="docs/images/gitops-flow.svg" alt="GitOps delivery: Flux on NKP pulls from Git"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Adopt in phases</b> · maturity levels</td>
+    <td align="center"><b>GitOps delivery</b> · CI never touches the cluster</td>
+  </tr>
+</table>
+
+What the audience sees: the same signed artifact moving from dev to staging to prod, one PR at a time.
+
+| dev | staging | prod |
+|---|---|---|
+| ![hello-nkp in dev](demos/hello-nkp/images/env-dev.jpg) | ![hello-nkp in staging](demos/hello-nkp/images/env-staging.jpg) | ![hello-nkp in prod](demos/hello-nkp/images/env-prod.jpg) |
 
 ## Repository layout
 
