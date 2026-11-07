@@ -1,0 +1,18 @@
+# prod: Kyverno validationActions [Deny].
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../policies
+nameSuffix: -prod
+patches:
+  - target:
+      kind: ImageValidatingPolicy
+    patch: |-
+      - op: replace
+        path: /spec/validationActions
+        value: [Deny]
+      - op: add
+        path: /spec/matchConstraints/namespaceSelector
+        value:
+          matchLabels:
+            demos.nutanix.com/environment: prod

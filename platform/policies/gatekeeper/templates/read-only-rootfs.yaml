@@ -1,0 +1,48 @@
+# G5 · Read-only root filesystem. Pod Security "restricted" covers the rest of
+# the hardening (non-root, no privilege escalation, drop ALL, seccomp), but
+# not this one.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: demosreadonlyrootfs
+  annotations:
+    description: >-
+      Every container and init container must set
+      securityContext.readOnlyRootFilesystem to true. Mount an emptyDir for
+      paths the app writes to, such as /tmp.
+spec:
+  crd:
+    spec:
+      names:
+        kind: DemosReadOnlyRootFs
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package demosreadonlyrootfs
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not container.securityContext.readOnlyRootFilesystem == true
+          msg := sprintf("container <%v> must set securityContext.readOnlyRootFilesystem: true (mount an emptyDir where the app writes)", [container.name])
+        }
+
+        input_containers[c] {
+          c := pod_spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.initContainers[_]
+        }
+
+        pod_spec = spec {
+          input.review.object.kind == "Pod"
+          spec := input.review.object.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.template.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.jobTemplate.spec.template.spec
+        }

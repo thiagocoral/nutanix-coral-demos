@@ -1,0 +1,65 @@
+# G5 · Images must come from an allowed registry/repository prefix.
+# Classic Rego (v0) on purpose: it runs on the Gatekeeper version bundled with
+# NKP as well as on upstream releases.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: demosallowedrepos
+  annotations:
+    description: >-
+      Every container, init container and ephemeral container image must start
+      with one of the allowed prefixes (for example ghcr.io/<org>/<repo>/ or
+      your Harbor project on NKP).
+spec:
+  crd:
+    spec:
+      names:
+        kind: DemosAllowedRepos
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            repos:
+              description: Allowed image prefixes. Include the trailing slash.
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package demosallowedrepos
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not allowed(container.image)
+          msg := sprintf("container <%v> uses image <%v>, which is not from an allowed repository %v", [container.name, container.image, input.parameters.repos])
+        }
+
+        allowed(image) {
+          startswith(image, input.parameters.repos[_])
+        }
+
+        input_containers[c] {
+          c := pod_spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.initContainers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.ephemeralContainers[_]
+        }
+
+        pod_spec = spec {
+          input.review.object.kind == "Pod"
+          spec := input.review.object.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.template.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.jobTemplate.spec.template.spec
+        }

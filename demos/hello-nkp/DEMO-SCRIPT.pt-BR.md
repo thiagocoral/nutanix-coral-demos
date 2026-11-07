@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Duração | 20 min (versão curta: 10 min, atos 1, 3 e 4) |
+| Duração | 24 min (versão curta: 12 min, atos 1, 3 e 5) |
 | Público | Times de plataforma/DevOps, segurança, liderança de TI |
 | Mensagem | *"Só software verificado chega em produção, entregue pelo Git e governado pelo NKP. E dá para adotar em fases."* |
 
@@ -14,6 +14,8 @@
 - [ ] Abas do GitHub: repositório, **Actions** e a última execução verde de `demo · hello-nkp`
 - [ ] Opcional: UI do Kommander aberta em Workspace → Projects → CD
 - [ ] Uma branch pronta para o ato 2: `git switch -c demo/leak`
+- [ ] Guardrails instalados para o ato 5 ([como fazer](../../platform/policies/README.md#install-on-an-nkp-cluster))
+- [ ] Imagem adulterada pronta para o ato 5: `platform/policies/demo/tamper-image.sh` (exige login no GHCR com permissão de push)
 
 ```bash
 for e in dev:8081 staging:8082 prod:8083; do
@@ -93,29 +95,62 @@ aprovou e o que exatamente mudou."
 **Fazer:** aprovar e fazer o merge. **Mostrar:** a aba de staging muda para a nova versão.
 Repetir para prod se houver tempo (prod roda 2 réplicas, então o nome do pod alterna a cada refresh).
 
-## Ato 5: Adoção em fases (3 min)
+## Ato 5: O cluster diz não (4 min)
+
+**Falar:** "Até aqui, a esteira provou que a imagem é boa. Agora o cluster
+confere essa prova antes de qualquer coisa rodar. As mesmas regras em todos os
+ambientes, em três modos: dev audita, staging avisa, prod bloqueia."
+
+**Fazer:** testar o clássico ajuste rápido, `nginx:latest`, nos três ambientes.
+É um dry run no servidor, então nada é criado:
+
+```bash
+platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
+```
+
+**Mostrar:** dev aceita, staging aceita com avisos e prod rejeita. Ler uma
+mensagem em voz alta: registry desconhecido, tag mutável, roda como root, sem limites de recursos.
+
+**Fazer:** o caso difícil, uma cópia adulterada da nossa própria imagem. Ela
+está no registry certo, fixada por digest e totalmente endurecida. Só falta a assinatura:
+
+```bash
+platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
+platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
+```
+
+**Mostrar:** prod rejeita o pod adulterado com *"image is not signed by the
+DevSecOps pipeline"*, e o assinado é aceito em todos os ambientes.
+
+**Falar:** "Uma credencial do registry vazou e alguém publicou uma imagem
+modificada. Mesmo assim, ela não roda em produção: só entra o que a nossa
+esteira construiu e assinou. E a esteira roda essas mesmas políticas antes do
+commit, então o desenvolvedor descobre no CI, não em produção."
+
+## Ato 6: Adoção em fases (3 min)
 
 **Mostrar:** os [níveis de maturidade](../../docs/images/maturity-levels.svg) e o workflow chamador:
 
 ```yaml
-maturity-level: 2
+maturity-level: 3
 enforce-gates: G1,G3
 ```
 
 **Falar:** "Ninguém liga tudo no primeiro dia. Comece no nível 0, adicione os
 scanners em modo *report* e só bloqueie quando a linha de base estiver limpa.
-No cluster, as políticas seguem o mesmo caminho: dryrun, warn, deny, começando
-por produção."
+No cluster, vocês acabaram de ver o mesmo caminho: dryrun, warn, deny,
+começando por produção."
 
-**Próximos passos (fechamento):** políticas de admissão que rejeitam imagens
-não assinadas (G5), Harbor no NKP bloqueando imagens vulneráveis (G4) e
-runners dentro do NKP para uma esteira 100% on-prem.
+**Próximos passos (fechamento):** Harbor no NKP bloqueando imagens vulneráveis
+(G4), detecção em tempo de execução com Falco (G6) e runners dentro do NKP
+para uma esteira 100% on-prem.
 
 ## Reset
 
 ```bash
 git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 # Opcional: voltar a MESSAGE original e deixar a esteira reimplantar dev
+# Opcional: apagar a versão "tampered" em GitHub -> Packages -> hello-nkp
 ```
 
 ## Solução de problemas
@@ -127,3 +162,5 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 | promote: "not permitted to create pull requests" | Habilite conforme o [setup do GitHub](../../docs/guides/github-setup.md) |
 | Flux não sincroniza | `kubectl -n demos-gitops get gitrepositories,kustomizations`. Confira a credencial enquanto o repositório for privado |
 | G3 falha por CVE nova na imagem base | É um achado real: atualize a imagem base ou aceite temporariamente via `.trivyignore`, com justificativa |
+| Ato 5: tudo ADMITTED, até em prod | Guardrails não instalados ou namespace sem o label: `kubectl get ns hello-nkp-prod --show-labels` |
+| Ato 5: o pod assinado também é rejeitado | O Kyverno não consegue ler a assinatura: pacote do GHCR privado ou saída para o Sigstore bloqueada ([solução de problemas](../../platform/policies/README.md#troubleshooting)) |

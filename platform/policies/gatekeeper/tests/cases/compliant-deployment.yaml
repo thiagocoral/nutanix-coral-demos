@@ -1,0 +1,28 @@
+# Same shape as demos/hello-nkp: passes every constraint.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: compliant
+spec:
+  selector:
+    matchLabels: {app: compliant}
+  template:
+    metadata:
+      labels: {app: compliant}
+    spec:
+      initContainers:
+        - name: init
+          image: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp@sha256:8b09e4816c342e69b033f0c745095a3d98c4baa30529bee1f9428728d3693ff2
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+      containers:
+        - name: app
+          image: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp@sha256:8b09e4816c342e69b033f0c745095a3d98c4baa30529bee1f9428728d3693ff2
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true

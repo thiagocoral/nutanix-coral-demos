@@ -4,12 +4,12 @@ app: hello-nkp # image name and Kustomize image key
 title: DevSecOps pipeline on NKP (reference demo)
 summary: >
   Commit-to-production on Nutanix Kubernetes Platform: security gates in CI,
-  signed images, GitOps delivery with Flux, and PR-based promotion across
-  dev, staging and prod.
+  signed images, GitOps delivery with Flux, PR-based promotion across dev,
+  staging and prod, and admission that rejects images the pipeline did not sign.
 products: [NKP]
-maturity-level: 2
+maturity-level: 3
 environments: [dev, staging, prod]
-duration-minutes: 20
+duration-minutes: 24
 audience: [platform-team, devops, security, executives]
 owner: thiagocoral
 status: ready-for-validation # draft | ready-for-validation | validated

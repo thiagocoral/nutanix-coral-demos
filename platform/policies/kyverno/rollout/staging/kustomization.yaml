@@ -1,0 +1,18 @@
+# staging: Kyverno validationActions [Warn].
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../policies
+nameSuffix: -staging
+patches:
+  - target:
+      kind: ImageValidatingPolicy
+    patch: |-
+      - op: replace
+        path: /spec/validationActions
+        value: [Warn]
+      - op: add
+        path: /spec/matchConstraints/namespaceSelector
+        value:
+          matchLabels:
+            demos.nutanix.com/environment: staging

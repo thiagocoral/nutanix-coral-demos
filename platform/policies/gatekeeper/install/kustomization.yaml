@@ -1,0 +1,8 @@
+# Only for clusters WITHOUT Gatekeeper. NKP ships Gatekeeper as a platform
+# application: enable it on the workspace instead of installing it here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml

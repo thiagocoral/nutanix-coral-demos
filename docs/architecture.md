@@ -40,7 +40,7 @@ Cross-cutting: identity & access, secrets, policy-as-code, governance & risk.
 | 7 | Push to registry | **G4** vulnerable → pull denied | GHCR → Harbor on NKP | Registry | ✅ / 🔜 |
 | 8 | PR on GitOps repo | | Automated digest bump (dev), promotion PRs | CI | ✅ |
 | 9 | Flux reconciles | | Flux CD (native in NKP) | NKP | ✅ |
-| 10 | Admission control | **G5** out of policy → reject | Kyverno verifyImages / Gatekeeper | NKP L3 | 🔜 |
+| 10 | Admission control | **G5** out of policy → reject | Kyverno ImageValidatingPolicy + Gatekeeper + Pod Security ([policies](../platform/policies)), previewed in CI | NKP L3 | ✅ |
 | 11 | Protected runtime | **G6** anomaly → alert/kill | Cilium/Hubble, Istio mTLS, Falco | NKP L3 | 🔜 |
 | 12 | Observe and react | | NKP observability, DefectDojo | NKP L3 | 🔜 |
 

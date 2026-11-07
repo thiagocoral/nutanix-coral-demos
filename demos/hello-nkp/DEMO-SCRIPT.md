@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Duration | 20 min (short version: 10 min, acts 1, 3, 4) |
+| Duration | 24 min (short version: 12 min, acts 1, 3, 5) |
 | Audience | Platform/DevOps teams, security, IT leadership |
 | Message | *"Only verified software reaches production, delivered by Git, governed by NKP. You can adopt it in phases."* |
 
@@ -14,6 +14,8 @@
 - [ ] GitHub tabs: repo, **Actions**, last green run of `demo · hello-nkp`
 - [ ] Optional: Kommander UI open on the workspace → Projects → CD
 - [ ] A branch ready for act 2: `git switch -c demo/leak`
+- [ ] Guardrails installed for act 5 ([how](../../platform/policies/README.md#install-on-an-nkp-cluster))
+- [ ] Tampered image prepared for act 5: `platform/policies/demo/tamper-image.sh` (needs a GHCR login that can push)
 
 ```bash
 for e in dev:8081 staging:8082 prod:8083; do
@@ -92,28 +94,60 @@ what exactly changed."
 **Do:** approve and merge. **Show:** the staging tab turns to the new version.
 Repeat for prod if time allows (prod runs 2 replicas, so the pod name alternates on refresh).
 
-## Act 5: Adopt in phases (3 min)
+## Act 5: The cluster says no (4 min)
+
+**Say:** "So far the pipeline proved the image is good. Now the cluster checks
+that proof before anything runs. Same rules in every environment, three
+modes: dev audits, staging warns, prod denies."
+
+**Do:** try the classic quick fix, `nginx:latest`, in all three environments.
+It is a server-side dry run, so nothing is created:
+
+```bash
+platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml
+```
+
+**Show:** dev admits it, staging admits it with warnings, prod rejects it.
+Read one message out loud: unknown registry, mutable tag, runs as root, no resources.
+
+**Do:** the hard case, a tampered copy of our own image. It sits in the right
+registry, is pinned by digest and is fully hardened. Only the signature is missing:
+
+```bash
+platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/tampered-pod.yaml
+platform/policies/demo/admission-check.sh ${TMPDIR:-/tmp}/demo-admission/signed-pod.yaml
+```
+
+**Show:** prod rejects the tampered pod with *"image is not signed by the
+DevSecOps pipeline"*, and the signed one is admitted everywhere.
+
+**Say:** "A registry credential leaked and someone pushed a modified image. It
+still cannot run in production: only what our pipeline built and signed gets
+in. And the pipeline runs these same policies before it commits, so a
+developer finds out in CI, not in prod."
+
+## Act 6: Adopt in phases (3 min)
 
 **Show:** the [maturity levels](../../docs/images/maturity-levels.svg) and the caller workflow:
 
 ```yaml
-maturity-level: 2
+maturity-level: 3
 enforce-gates: G1,G3
 ```
 
 **Say:** "Nobody turns everything on day one. Start at level 0, add scanners
-in *report* mode, and block only when the baseline is clean. On the cluster,
-policies go through the same path: dryrun, warn, deny, prod first."
+in *report* mode, and block only when the baseline is clean. On the cluster
+you just saw the same path: dryrun, warn, deny, prod first."
 
-**Next steps (close):** admission policies that reject unsigned images (G5),
-Harbor on NKP with vulnerability blocking (G4), and runners inside NKP for a
-100% on-prem pipeline.
+**Next steps (close):** Harbor on NKP with vulnerability blocking (G4), runtime
+detection with Falco (G6), and runners inside NKP for a 100% on-prem pipeline.
 
 ## Reset
 
 ```bash
 git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 # Optional: revert MESSAGE and let the pipeline redeploy dev
+# Optional: delete the "tampered" version in GitHub -> Packages -> hello-nkp
 ```
 
 ## Troubleshooting
@@ -125,3 +159,5 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 | promote: "not permitted to create pull requests" | Enable it in [GitHub setup](../../docs/guides/github-setup.md) |
 | Flux not syncing | `kubectl -n demos-gitops get gitrepositories,kustomizations`. Check the credential while the repo is private |
 | G3 fails on a new base image CVE | Real finding: bump the base image, or accept it temporarily via `.trivyignore` with a reason |
+| Act 5: everything ADMITTED, even in prod | Guardrails not installed, or the namespace label is missing: `kubectl get ns hello-nkp-prod --show-labels` |
+| Act 5: the signed pod is rejected too | Kyverno cannot read the signature: GHCR package private or Sigstore egress blocked ([guardrails troubleshooting](../../platform/policies/README.md#troubleshooting)) |

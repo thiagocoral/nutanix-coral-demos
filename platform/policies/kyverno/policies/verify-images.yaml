@@ -1,0 +1,63 @@
+# G5 · Only images built, signed and SBOM-attested by the shared pipeline
+# (devsecops.yml on main) are admitted. This is the cluster-side twin of the
+# "cosign verify" step in CI and in promote.yml.
+#
+# Base policy: Deny wherever it matches. rollout/<env> scopes it to one
+# environment and sets validationActions (Audit -> Warn -> Deny, prod first).
+#
+# Forks: change the glob and the subjectRegExp to your repository.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: demos-signed-images
+  annotations:
+    policies.kyverno.io/title: Signed images from the DevSecOps pipeline
+    policies.kyverno.io/description: >-
+      Demo images must carry a Cosign keyless signature and a signed CycloneDX
+      SBOM attestation issued to .github/workflows/devsecops.yml on main.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 15
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  matchImageReferences:
+    - glob: ghcr.io/thiagocoral/nutanix-coral-demos/*
+  # While the GHCR package is private, Kyverno needs a pull secret in its own
+  # namespace (see platform/policies/README.md). Public packages need nothing.
+  # credentials:
+  #   secrets: [ghcr-readonly]
+  attestors:
+    - name: pipeline
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: '^https://github\.com/thiagocoral/nutanix-coral-demos/\.github/workflows/devsecops\.yml@refs/heads/main$'
+        ctlog:
+          url: https://rekor.sigstore.dev
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.pipeline])).all(e, e > 0)
+      message: >-
+        image is not signed by the DevSecOps pipeline (devsecops.yml on main):
+        it was built or changed outside the pipeline
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.pipeline])).all(e, e > 0)
+      message: image has no CycloneDX SBOM attestation signed by the DevSecOps pipeline

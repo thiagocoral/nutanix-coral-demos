@@ -4,7 +4,8 @@
     python scripts/new-demo.py nai-chat --title "Chat with your documents" --products NKP,NAI,NUS
 
 Creates demos/<name>/ (app, deploy overlays, demo.yaml, README and demo-script
-skeletons in EN + PT-BR) and .github/workflows/demo-<name>.yml.
+skeletons in EN + PT-BR), .github/workflows/demo-<name>.yml and
+platform/gitops/flux/<name>.yaml (namespaces labelled for the guardrails).
 """
 
 from __future__ import annotations
@@ -132,8 +133,10 @@ def main() -> int:
     src = ROOT / "demos" / REFERENCE
     dst = ROOT / "demos" / name
     workflow = ROOT / ".github" / "workflows" / f"demo-{name}.yml"
-    if dst.exists() or workflow.exists():
-        sys.exit(f"{dst} or {workflow} already exists")
+    flux = ROOT / "platform" / "gitops" / "flux" / f"{name}.yaml"
+    for path in (dst, workflow, flux):
+        if path.exists():
+            sys.exit(f"{path} already exists")
 
     ignore = shutil.ignore_patterns(
         "__pycache__",
@@ -184,7 +187,14 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    print(f"created {dst.relative_to(ROOT)} and {workflow.relative_to(ROOT)}")
+    ref_flux = ROOT / "platform" / "gitops" / "flux" / f"{REFERENCE}.yaml"
+    flux.write_text(
+        ref_flux.read_text(encoding="utf-8").replace(REFERENCE, name),
+        encoding="utf-8",
+    )
+
+    for path in (dst, workflow, flux):
+        print(f"created {path.relative_to(ROOT)}")
     print(
         "next: edit app/, fill README + demo scripts, add the demo to the catalog in README.md"
     )

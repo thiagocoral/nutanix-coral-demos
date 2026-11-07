@@ -1,0 +1,9 @@
+# What "kubectl run web --image=nginx:latest" creates: fails every constraint.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: latest
+spec:
+  containers:
+    - name: web
+      image: nginx:latest

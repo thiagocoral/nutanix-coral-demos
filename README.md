@@ -13,7 +13,7 @@ itself a demo: a template customers can adopt in phases, aligned to the
 
 | Demo | Products | What it shows | Status |
 |---|---|---|---|
-| [hello-nkp](demos/hello-nkp) | NKP | Commit to prod: CI security gates, signed images, GitOps with Flux, PR promotion dev → staging → prod | ready for validation |
+| [hello-nkp](demos/hello-nkp) | NKP | Commit to prod: CI security gates, signed images, GitOps with Flux, PR promotion dev → staging → prod, admission that rejects unsigned images | ready for validation |
 | *nai-chat* (planned) | NAI · NUS · NKP | RAG chat over documents in Nutanix Objects, LLM served by NAI | [roadmap](docs/roadmap.md) |
 | *self-service* (planned) | NCM · NKP | Self-service demo environments from NCM | [roadmap](docs/roadmap.md) |
 
@@ -24,9 +24,10 @@ and Kustomize overlays for `dev`, `staging` and `prod`.
 
 ![DevSecOps pipeline: 12 steps from commit to production on NKP, with gates G1 to G6](docs/images/pipeline-overview.svg)
 
-- 100% free / open source: GitHub Actions, Gitleaks, Semgrep CE, Trivy, Syft, Cosign, Flux
+- 100% free / open source: GitHub Actions, Gitleaks, Semgrep CE, Trivy, Syft, Cosign, Flux, Gatekeeper, Kyverno
 - **Adopt in phases:** `maturity-level` 0–3, and every gate can `report` before it `enforce`s
 - **CI never touches the cluster:** GitOps pull model, which works behind VPNs and firewalls
+- **The cluster checks the proof:** [admission guardrails](platform/policies) admit only images the pipeline signed (dryrun in dev, warn in staging, deny in prod)
 - Roadmap to **100% on-prem**: Harbor on NKP, runners on NKP, Forgejo + Tekton
 
 <table>
@@ -50,10 +51,10 @@ What the audience sees: the same signed artifact moving from dev to staging to p
 
 ```text
 demos/<demo>/          app/ · deploy/{base,overlays/{dev,staging,prod}} · demo.yaml · DEMO-SCRIPT*.md
-platform/              cluster-side pieces: GitOps sources, policies (level 3), catalog
+platform/              cluster-side pieces: GitOps sources, admission policies (level 3)
 docs/                  architecture, pipeline, guides, roadmap
 scripts/new-demo.py    scaffold a new demo from hello-nkp
-.github/workflows/     devsecops.yml (reusable), demo-<name>.yml (callers), promote.yml
+.github/workflows/     devsecops.yml (reusable), demo-<name>.yml (callers), promote.yml, platform-policies.yml
 ```
 
 ## Start here
@@ -64,6 +65,7 @@ scripts/new-demo.py    scaffold a new demo from hello-nkp
 | Understand the pipeline | [Maturity model](docs/pipeline/maturity-model.md) · [Environments and promotion](docs/pipeline/environments-and-promotion.md) |
 | Deploy on NKP | [Deploying on NKP](docs/pipeline/environments-and-promotion.md#deploying-on-nkp) |
 | Handle credentials | [Secrets guide](docs/guides/secrets.md) |
+| Turn on the cluster guardrails | [Admission guardrails](platform/policies/README.md) |
 | Use Harbor instead of GHCR | [Harbor on NKP](docs/guides/harbor-on-nkp.md) |
 | Configure a fork / new repo | [GitHub setup](docs/guides/github-setup.md) |
 | Add a demo | [CONTRIBUTING.md](CONTRIBUTING.md) |

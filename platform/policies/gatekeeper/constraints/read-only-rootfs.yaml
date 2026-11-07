@@ -1,0 +1,17 @@
+# Base constraint: deny everywhere it matches. The rollout/<env> overlays
+# scope it to one environment and set its enforcement action. CI runs this
+# base version against every demo (devsecops.yml, level 3).
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: DemosReadOnlyRootFs
+metadata:
+  name: demos-read-only-rootfs
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: [Pod]
+      - apiGroups: [apps]
+        kinds: [Deployment, StatefulSet, DaemonSet, ReplicaSet]
+      - apiGroups: [batch]
+        kinds: [Job, CronJob]

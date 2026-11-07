@@ -1,0 +1,112 @@
+# Tests for the cluster guardrails in platform/policies (level 3, gate G5).
+# The policies are code: they get unit tests, build checks and a check against
+# the real artifacts before Flux rolls them out to any cluster.
+name: "platform · policies"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - platform/policies/**
+      - demos/*/deploy/**
+      - .github/workflows/platform-policies.yml
+      - .github/actions/setup-security-tools/**
+  pull_request:
+    paths:
+      - platform/policies/**
+      - demos/*/deploy/**
+      - .github/workflows/platform-policies.yml
+      - .github/actions/setup-security-tools/**
+  workflow_dispatch:
+
+concurrency:
+  group: platform-policies-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  gatekeeper:
+    name: "Gatekeeper · unit tests + demo conformance"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: gator
+      - name: Build every kustomization
+        run: |
+          set -euo pipefail
+          for d in templates constraints rollout install; do
+            kubectl kustomize "platform/policies/gatekeeper/$d" > /dev/null
+            echo "ok gatekeeper/$d"
+          done
+      - name: Policy unit tests (gator verify)
+        run: gator verify -v platform/policies/gatekeeper/tests/...
+      - name: Every demo environment complies
+        run: |
+          set -euo pipefail
+          kubectl kustomize platform/policies/gatekeeper/templates > templates.yaml
+          kubectl kustomize platform/policies/gatekeeper/constraints > constraints.yaml
+          mkdir -p rendered
+          for overlay in demos/*/deploy/overlays/*/; do
+            demo=$(basename "$(dirname "$(dirname "$(dirname "$overlay")")")")
+            env_name=$(basename "$overlay")
+            if grep -q 'newTag: not-built-yet' "$overlay/kustomization.yaml"; then
+              echo "::notice::skip $demo/$env_name - no image promoted there yet"
+              continue
+            fi
+            kubectl kustomize "$overlay" > "rendered/$demo-$env_name.yaml"
+          done
+          gator test -f templates.yaml -f constraints.yaml -f rendered/
+          echo "### Gatekeeper: $(ls rendered | wc -l) demo environment(s) comply" >> "$GITHUB_STEP_SUMMARY"
+
+  kyverno:
+    name: "Kyverno · policy vs. the real signed images"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: kyverno
+      - name: Build every kustomization
+        run: |
+          set -euo pipefail
+          for d in policies rollout install; do
+            kubectl kustomize "platform/policies/kyverno/$d" > /dev/null
+            echo "ok kyverno/$d"
+          done
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: The image each demo runs in dev passes the policy
+        run: |
+          set -euo pipefail
+          checked=0
+          for overlay in demos/*/deploy/overlays/dev/kustomization.yaml; do
+            digest=$(yq '.images[0].digest // ""' "$overlay")
+            [[ -n "$digest" ]] || continue
+            ref="$(yq '.images[0].newName' "$overlay")@${digest}"
+            printf '%s\n' \
+              'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: policy-check' \
+              'spec:' '  containers:' '    - name: app' "      image: ${ref}" > pod.yaml
+            echo "::group::$ref"
+            kyverno apply platform/policies/kyverno/policies/verify-images.yaml \
+              --resource pod.yaml --registry --detailed-results --remove-color | tee kyverno.txt
+            echo "::endgroup::"
+            grep -Eq 'pass: [1-9]' kyverno.txt || { echo "::error::policy did not pass for $ref"; exit 1; }
+            echo "- \`$ref\` passes" >> "$GITHUB_STEP_SUMMARY"
+            checked=$((checked + 1))
+          done
+          [[ $checked -gt 0 ]] || echo "::notice::no demo has a dev image yet"

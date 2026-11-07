@@ -1,0 +1,19 @@
+# prod: Gatekeeper enforcementAction "deny".
+# Rollout path from the reference architecture: dryrun -> warn -> deny, prod first.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../constraints
+nameSuffix: -prod
+patches:
+  - target:
+      group: constraints.gatekeeper.sh
+    patch: |-
+      - op: replace
+        path: /spec/enforcementAction
+        value: deny
+      - op: add
+        path: /spec/match/namespaceSelector
+        value:
+          matchLabels:
+            demos.nutanix.com/environment: prod

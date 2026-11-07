@@ -1,0 +1,12 @@
+# One copy of the policy per environment, matched by the namespace label
+# demos.nutanix.com/environment. Change a mode in rollout/<env>/.
+#
+#   dev      Audit  admitted, result only in the policy report
+#   staging  Warn   admitted, kubectl/Flux show a warning
+#   prod     Deny   rejected at admission
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - dev
+  - staging
+  - prod

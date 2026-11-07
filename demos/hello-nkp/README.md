@@ -2,15 +2,16 @@
 
 Reference demo. A tiny web app whose page shows **which version runs in which
 environment**, so the whole delivery chain can be watched live: security
-gates in CI, signed images, GitOps with Flux on NKP, and PR-based promotion
-from dev to staging to prod.
+gates in CI, signed images, GitOps with Flux on NKP, PR-based promotion from
+dev to staging to prod, and [admission guardrails](../../platform/policies)
+that reject what the pipeline did not sign.
 
 It is also the **template for new demos**. Run `python scripts/new-demo.py <name>`.
 
 | | |
 |---|---|
 | Products | Nutanix Kubernetes Platform (NKP) |
-| Pipeline | [`devsecops.yml`](../../.github/workflows/devsecops.yml), level 2, gates G1+G3 enforced |
+| Pipeline | [`devsecops.yml`](../../.github/workflows/devsecops.yml), level 3, gates G1+G3 enforced, G5 admission preview in report mode |
 | Environments | `hello-nkp-dev`, `hello-nkp-staging`, `hello-nkp-prod` |
 | Demo script | [English](DEMO-SCRIPT.md) · [Português](DEMO-SCRIPT.pt-BR.md) |
 
