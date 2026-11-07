@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+pytest-report.xml
+
+# Secrets - never commit (see docs/guides/secrets.md)
+.env
+.env.*
+!.env.example
+*.agekey
+*.pem
+*.key
+kubeconfig*
+
+# Pipeline outputs when running scanners locally
+*.sarif
+sbom.*.json
+rendered/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

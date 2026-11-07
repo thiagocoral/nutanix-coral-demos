@@ -1,0 +1,19 @@
+[project]
+name = "hello-nkp"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S104"] # binding 0.0.0.0 is expected inside a container
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]

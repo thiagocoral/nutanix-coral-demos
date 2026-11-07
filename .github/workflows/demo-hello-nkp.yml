@@ -1,0 +1,44 @@
+# Caller workflow for demos/hello-nkp. Every demo gets one of these
+# (scripts/new-demo.py generates it). All logic lives in devsecops.yml.
+name: "demo · hello-nkp"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - demos/hello-nkp/**
+      - "!demos/hello-nkp/deploy/overlays/**" # GitOps commits do not rebuild
+      - "!demos/hello-nkp/**.md"
+      - .github/workflows/demo-hello-nkp.yml
+      - .github/workflows/devsecops.yml
+      - .github/actions/**
+  pull_request:
+    paths:
+      - demos/hello-nkp/**
+      - "!demos/hello-nkp/**.md"
+      - .github/workflows/demo-hello-nkp.yml
+      - .github/workflows/devsecops.yml
+      - .github/actions/**
+  workflow_dispatch:
+
+concurrency:
+  group: demo-hello-nkp-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The reusable workflow can only use permissions granted here.
+permissions:
+  contents: write # GitOps commit to overlays/dev
+  packages: write # push to GHCR
+  id-token: write # Cosign keyless signing
+  actions: read # code scanning upload (optional)
+  security-events: write # code scanning upload (optional)
+
+jobs:
+  devsecops:
+    uses: ./.github/workflows/devsecops.yml
+    with:
+      app-name: hello-nkp
+      app-path: demos/hello-nkp/app
+      deploy-path: demos/hello-nkp/deploy
+      maturity-level: 2
+      enforce-gates: G1,G3

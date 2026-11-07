@@ -1,0 +1,17 @@
+# Free dependency updates (SCA "fix" side). Security tool versions pinned in
+# .github/actions/setup-security-tools are bumped by hand (or Renovate later).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: pip
+    directories: ["/demos/*/app"]
+    schedule: { interval: weekly }
+    groups:
+      python: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directories: ["/demos/*/app"]
+    schedule: { interval: weekly }

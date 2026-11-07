@@ -1,0 +1,511 @@
+# =============================================================================
+# Reusable DevSecOps pipeline (Stack A - open source / CNCF, on GitHub Actions)
+#
+# Implements the CI half ("shift-left") of the reference architecture in
+# docs/architecture.md: 8 stages, 12 steps, 6 gates. This workflow covers
+# steps 1-8 and gates G1-G3; G4-G6 are enforced on the NKP cluster
+# (see docs/pipeline/maturity-model.md).
+#
+# Adopt it in phases with `maturity-level`, and move each gate from "report"
+# to "enforce" with `enforce-gates` once the team has a clean baseline.
+#
+#   Level 0  Foundation    lint + tests, build, push, GitOps deploy to dev
+#   Level 1  Shift-left    + G1 secrets (Gitleaks), G2 SAST (Semgrep), SCA/IaC (Trivy)
+#   Level 2  Supply chain  + G3 image scan, SBOM (Syft), signature + attestation (Cosign)
+#   Level 3  Runtime       cluster-side: admission, policies, runtime (platform/)
+# =============================================================================
+name: devsecops
+
+on:
+  workflow_call:
+    inputs:
+      app-name:
+        description: Image / Kubernetes app name (e.g. hello-nkp)
+        type: string
+        required: true
+      app-path:
+        description: Directory with Dockerfile, requirements*.txt, src/ and tests/
+        type: string
+        required: true
+      deploy-path:
+        description: Directory with Kustomize base/ and overlays/<env>/
+        type: string
+        required: true
+      maturity-level:
+        description: 0 foundation | 1 shift-left | 2 supply chain
+        type: number
+        default: 2
+      enforce-gates:
+        description: Comma-separated gates that block the pipeline (G1,G2,G3). Others only report.
+        type: string
+        default: "G1,G3"
+      python-version:
+        type: string
+        default: "3.12"
+      registry:
+        description: OCI registry host (ghcr.io, or your Harbor on NKP)
+        type: string
+        default: ghcr.io
+      image-namespace:
+        description: Registry namespace/project. Empty = <owner>/<repo> (GHCR convention)
+        type: string
+        default: ""
+      upload-sarif:
+        description: Upload findings to GitHub code scanning (free on public repos only)
+        type: boolean
+        default: false
+    secrets:
+      registry-username:
+        description: Only needed for registries other than GHCR (e.g. Harbor robot account)
+        required: false
+      registry-password:
+        required: false
+    outputs:
+      image:
+        value: ${{ jobs.plan.outputs.image }}
+      digest:
+        value: ${{ jobs.image.outputs.digest }}
+
+permissions: {}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.vars.outputs.image }}
+      publish: ${{ steps.vars.outputs.publish }}
+      version: ${{ steps.vars.outputs.version }}
+      enforce-g1: ${{ steps.vars.outputs.enforce-g1 }}
+      enforce-g2: ${{ steps.vars.outputs.enforce-g2 }}
+      enforce-g3: ${{ steps.vars.outputs.enforce-g3 }}
+    steps:
+      - id: vars
+        # Inputs are passed through env (never interpolated into the script) to
+        # avoid script injection - one of the controls we want to showcase.
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          REGISTRY: ${{ inputs.registry }}
+          IMAGE_NAMESPACE: ${{ inputs.image-namespace }}
+          ENFORCE: ${{ inputs.enforce-gates }}
+          LEVEL: ${{ inputs.maturity-level }}
+          EVENT: ${{ github.event_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          ns="${IMAGE_NAMESPACE:-$GITHUB_REPOSITORY}"
+          image="${REGISTRY}/${ns,,}/${APP_NAME}"
+          publish=false
+          if [[ "$EVENT" != "pull_request" && "$GITHUB_REF" == "refs/heads/${DEFAULT_BRANCH}" ]]; then
+            publish=true
+          fi
+          {
+            echo "image=$image"
+            echo "publish=$publish"
+            echo "version=${GITHUB_SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+          gates=",${ENFORCE// /},"
+          for g in G1 G2 G3; do
+            if [[ "${gates^^}" == *",$g,"* ]]; then mode=true; else mode=false; fi
+            echo "enforce-${g,,}=$mode" >> "$GITHUB_OUTPUT"
+          done
+          {
+            echo "### Pipeline plan"
+            echo "| Setting | Value |"
+            echo "|---|---|"
+            echo "| Maturity level | $LEVEL |"
+            echo "| Enforced gates | ${ENFORCE:-none} (others report only) |"
+            echo "| Image | \`$image\` |"
+            echo "| Publish + deploy to dev | $publish |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Level 0 - code quality and unit tests
+  quality:
+    name: "L0 · Lint + tests"
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-path }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+          cache-dependency-path: ${{ inputs.app-path }}/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ruff (lint + format)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Pytest
+        run: pytest --junitxml=pytest-report.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.app-name }}-tests
+          path: ${{ inputs.app-path }}/pytest-report.xml
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Level 1 - G1: secrets must never reach the repository
+  secrets:
+    name: "L1 · G1 Secret scan (Gitleaks)"
+    needs: plan
+    if: inputs.maturity-level >= 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: gitleaks
+      - name: Gitleaks (full git history)
+        env:
+          ENFORCE: ${{ needs.plan.outputs.enforce-g1 }}
+        run: |
+          code=0; [[ "$ENFORCE" == true ]] && code=1
+          gitleaks git . --redact --verbose \
+            --report-format sarif --report-path gitleaks.sarif \
+            --exit-code "$code"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.app-name }}-sarif-gitleaks
+          path: gitleaks.sarif
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Level 1 - G2: static analysis of first-party code
+  sast:
+    name: "L1 · G2 SAST (Semgrep)"
+    needs: plan
+    if: inputs.maturity-level >= 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+      - run: pip install semgrep==1.184.0
+      - name: Semgrep CE
+        env:
+          APP_PATH: ${{ inputs.app-path }}
+          ENFORCE: ${{ needs.plan.outputs.enforce-g2 }}
+        run: |
+          set -euo pipefail
+          semgrep scan --metrics=off \
+            --config p/python --config p/dockerfile --config p/security-audit \
+            --sarif-output=semgrep.sarif "$APP_PATH"
+          blocking=$(jq '[.runs[].results[] | select(.level == "error")] | length' semgrep.sarif)
+          total=$(jq '[.runs[].results[]] | length' semgrep.sarif)
+          echo "### G2 · SAST: $total finding(s), $blocking blocking (severity ERROR)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ENFORCE" == true && "$blocking" -gt 0 ]]; then
+            echo "::error::G2 gate - $blocking blocking SAST finding(s)"; exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.app-name }}-sarif-semgrep
+          path: semgrep.sarif
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Level 1 - G2: dependencies (SCA) and Kubernetes manifests (IaC)
+  sca-iac:
+    name: "L1 · G2 SCA + IaC (Trivy)"
+    needs: plan
+    if: inputs.maturity-level >= 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: trivy
+      - name: Render Kustomize overlays
+        env:
+          DEPLOY_PATH: ${{ inputs.deploy-path }}
+        run: |
+          set -euo pipefail
+          mkdir -p rendered
+          for overlay in "$DEPLOY_PATH"/overlays/*/; do
+            env_name=$(basename "$overlay")
+            kubectl kustomize "$overlay" > "rendered/${env_name}.yaml"
+            echo "rendered $env_name"
+          done
+      - name: Trivy fs (dependencies) + config (manifests, Dockerfile)
+        env:
+          APP_PATH: ${{ inputs.app-path }}
+          ENFORCE: ${{ needs.plan.outputs.enforce-g2 }}
+        run: |
+          set -euo pipefail
+          trivy fs --quiet --scanners vuln --ignore-unfixed --format json -o sca.json "$APP_PATH"
+          trivy config --quiet --format json -o iac-app.json "$APP_PATH"
+          trivy config --quiet --format json -o iac-k8s.json rendered
+          for f in sca iac-app iac-k8s; do
+            echo "::group::$f"; trivy convert --format table "$f.json"; echo "::endgroup::"
+            trivy convert --format sarif -o "$f.sarif" "$f.json"
+          done
+          crit=$(jq -s '[.[].Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?) | select(.Severity == "CRITICAL")] | length' sca.json iac-app.json iac-k8s.json)
+          high=$(jq -s '[.[].Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?) | select(.Severity == "HIGH")] | length' sca.json iac-app.json iac-k8s.json)
+          echo "### G2 · SCA + IaC: $crit critical, $high high" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ENFORCE" == true && "$crit" -gt 0 ]]; then
+            echo "::error::G2 gate - $crit critical SCA/IaC finding(s)"; exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.app-name }}-sarif-trivy
+          path: "*.sarif"
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Level 0 build + push; Level 2 adds G3: the image is scanned *before* it is
+  # pushed, so a vulnerable artifact never reaches the registry.
+  image:
+    name: "L0 · Build + push  |  L2 · G3 image scan"
+    needs: [plan, quality, secrets, sast, sca-iac]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Build (local, for scanning)
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.app-path }}
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: local/${{ inputs.app-name }}:scan
+          build-args: APP_VERSION=${{ needs.plan.outputs.version }}
+          cache-from: type=gha,scope=${{ inputs.app-name }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.app-name }}
+      - uses: ./.github/actions/setup-security-tools
+        if: inputs.maturity-level >= 2
+        with:
+          tools: trivy
+      - name: G3 · Trivy image scan
+        if: inputs.maturity-level >= 2
+        env:
+          IMAGE: local/${{ inputs.app-name }}:scan
+          ENFORCE: ${{ needs.plan.outputs.enforce-g3 }}
+        run: |
+          set -euo pipefail
+          trivy image --quiet --scanners vuln,secret --ignore-unfixed --format json -o image.json "$IMAGE"
+          trivy convert --format table image.json
+          trivy convert --format sarif -o image.sarif image.json
+          crit=$(jq '[.Results[]? | (.Vulnerabilities[]?, .Secrets[]?) | select(.Severity == "CRITICAL")] | length' image.json)
+          high=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity == "HIGH")] | length' image.json)
+          echo "### G3 · Image scan: $crit critical, $high high (fixable only)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ENFORCE" == true && "$crit" -gt 0 ]]; then
+            echo "::error::G3 gate - $crit critical vulnerability(ies) in the image. Not pushing."; exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.maturity-level >= 2
+        with:
+          name: ${{ inputs.app-name }}-sarif-image
+          path: image.sarif
+          if-no-files-found: ignore
+      - name: Registry login
+        if: needs.plan.outputs.publish == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ secrets.registry-username || github.actor }}
+          password: ${{ secrets.registry-password || secrets.GITHUB_TOKEN }}
+      - id: meta
+        if: needs.plan.outputs.publish == 'true'
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ needs.plan.outputs.image }}
+          # Immutable tags only - never :latest (admission policy rejects it).
+          tags: |
+            type=sha,prefix=sha-,format=short
+      - name: Push (with BuildKit SBOM + SLSA provenance attestations)
+        id: push
+        if: needs.plan.outputs.publish == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.app-path }}
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ needs.plan.outputs.version }}
+          cache-from: type=gha,scope=${{ inputs.app-name }}
+      - name: Summary
+        if: needs.plan.outputs.publish == 'true'
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: echo "### Pushed \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Level 2 - SBOM, keyless signature and attestations (Sigstore)
+  supply-chain:
+    name: "L2 · SBOM + sign + attest"
+    needs: [plan, image]
+    if: needs.plan.outputs.publish == 'true' && inputs.maturity-level >= 2 && needs.image.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless signing: GitHub OIDC token -> Fulcio certificate
+    env:
+      REF: ${{ needs.plan.outputs.image }}@${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: syft cosign
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ secrets.registry-username || github.actor }}
+          password: ${{ secrets.registry-password || secrets.GITHUB_TOKEN }}
+      - name: SBOM (CycloneDX + SPDX)
+        run: syft "$REF" -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json
+      - name: Sign image (keyless)
+        run: cosign sign --yes "$REF"
+      - name: Attest SBOM
+        run: cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$REF"
+      - name: Verify signature (same check the cluster admission policy will do)
+        env:
+          WORKFLOW_IDENTITY: ^https://github.com/${{ github.repository }}/\.github/workflows/devsecops\.yml@
+        run: |
+          cosign verify "$REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "$WORKFLOW_IDENTITY" > /dev/null
+          echo "### Signed + SBOM attested: \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.app-name }}-sbom
+          path: sbom.*.json
+
+  # ---------------------------------------------------------------------------
+  # Level 0 - GitOps: CI never touches the cluster. It pins the new digest in
+  # the dev overlay; Flux on NKP pulls the change (works behind VPN/firewalls).
+  deploy-dev:
+    name: "L0 · GitOps update (dev)"
+    needs: [plan, image, supply-chain]
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.publish == 'true'
+          && needs.image.result == 'success'
+          && contains(fromJSON('["success","skipped"]'), needs.supply-chain.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gitops-write-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Pin digest in overlays/dev
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+          OVERLAY: ${{ inputs.deploy-path }}/overlays/dev/kustomization.yaml
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase --quiet origin HEAD
+            yq -i '(.images[] | select(.name == strenv(APP_NAME))) |= (.newName = strenv(IMAGE) | .digest = strenv(DIGEST) | del(.newTag))' "$OVERLAY"
+            if git diff --quiet; then echo "dev already at $DIGEST"; exit 0; fi
+            git commit -am "deploy(dev): ${APP_NAME} ${GITHUB_SHA::7}" --quiet
+            if git push --quiet origin HEAD; then
+              echo "### dev overlay now pins \`${DIGEST}\` - Flux will reconcile it" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git reset --hard --quiet HEAD~1; sleep $((attempt * 3))
+          done
+          echo "::error::could not push the dev overlay update"; exit 1
+
+  # ---------------------------------------------------------------------------
+  # Optional - SARIF to GitHub code scanning (needs GHAS on private repos)
+  code-scanning:
+    name: Code scanning upload
+    needs: [secrets, sast, sca-iac, image]
+    if: ${{ always() && inputs.upload-sarif }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ inputs.app-name }}-sarif-*
+          path: sarif
+          merge-multiple: true
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif
+          category: ${{ inputs.app-name }}
+
+  # ---------------------------------------------------------------------------
+  report:
+    name: Gate report
+    needs: [plan, quality, secrets, sast, sca-iac, image, supply-chain, deploy-dev]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          R_QUALITY: ${{ needs.quality.result }}
+          R_SECRETS: ${{ needs.secrets.result }}
+          R_SAST: ${{ needs.sast.result }}
+          R_SCA: ${{ needs.sca-iac.result }}
+          R_IMAGE: ${{ needs.image.result }}
+          R_SUPPLY: ${{ needs.supply-chain.result }}
+          R_DEPLOY: ${{ needs.deploy-dev.result }}
+        run: |
+          icon() { case "$1" in success) echo "✅";; failure) echo "❌";; skipped) echo "⏭️";; *) echo "⚠️";; esac; }
+          {
+            echo "### DevSecOps gate report"
+            echo "| Step | Gate | Result |"
+            echo "|---|---|---|"
+            echo "| Lint + tests | - | $(icon "$R_QUALITY") $R_QUALITY |"
+            echo "| Secret scan | G1 | $(icon "$R_SECRETS") $R_SECRETS |"
+            echo "| SAST | G2 | $(icon "$R_SAST") $R_SAST |"
+            echo "| SCA + IaC | G2 | $(icon "$R_SCA") $R_SCA |"
+            echo "| Build + image scan + push | G3 | $(icon "$R_IMAGE") $R_IMAGE |"
+            echo "| SBOM + signature + attestation | - | $(icon "$R_SUPPLY") $R_SUPPLY |"
+            echo "| GitOps update (dev) | - | $(icon "$R_DEPLOY") $R_DEPLOY |"
+            echo
+            echo "G4 (registry), G5 (admission) and G6 (runtime) are enforced on NKP - see platform/."
+          } >> "$GITHUB_STEP_SUMMARY"

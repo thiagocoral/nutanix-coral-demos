@@ -1,0 +1,15 @@
+# Demo metadata - read by the promote workflow and the demo catalog.
+name: hello-nkp
+app: hello-nkp # image name and Kustomize image key
+title: DevSecOps pipeline on NKP (reference demo)
+summary: >
+  Commit-to-production on Nutanix Kubernetes Platform: security gates in CI,
+  signed images, GitOps delivery with Flux, and PR-based promotion across
+  dev, staging and prod.
+products: [NKP]
+maturity-level: 2
+environments: [dev, staging, prod]
+duration-minutes: 20
+audience: [platform-team, devops, security, executives]
+owner: thiagocoral
+status: ready-for-validation # draft | ready-for-validation | validated

@@ -1,0 +1,92 @@
+# Plain-Flux equivalent of what NKP "Continuous Deployment" creates for you.
+# Use it on any cluster with Flux (NKP workload clusters ship with it):
+#
+#   kubectl apply -f platform/gitops/flux/hello-nkp.yaml
+#
+# While the repository is private, create the read-only credential first
+# (fine-grained PAT with "Contents: read-only" on this repo only):
+#
+#   kubectl -n demos-gitops create secret generic github-readonly \
+#     --from-literal=username=git --from-literal=password=<PAT>
+#
+# and uncomment `secretRef` below. Remove it once the repo is public.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demos-gitops
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hello-nkp-dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hello-nkp-staging
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hello-nkp-prod
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: nutanix-coral-demos
+  namespace: demos-gitops
+spec:
+  interval: 1m
+  url: https://github.com/thiagocoral/nutanix-coral-demos
+  ref:
+    branch: main
+  # secretRef:
+  #   name: github-readonly
+  ignore: |
+    /*
+    !/demos/*/deploy/
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hello-nkp-dev
+  namespace: demos-gitops
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./demos/hello-nkp/deploy/overlays/dev
+  prune: true
+  wait: true
+  timeout: 3m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hello-nkp-staging
+  namespace: demos-gitops
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./demos/hello-nkp/deploy/overlays/staging
+  prune: true
+  wait: true
+  timeout: 3m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hello-nkp-prod
+  namespace: demos-gitops
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./demos/hello-nkp/deploy/overlays/prod
+  prune: true
+  wait: true
+  timeout: 3m

@@ -1,0 +1,32 @@
+# staging environment. The image digest below is written by automation:
+#   dev     -> devsecops.yml (every merge to main)
+#   staging -> promote.yml PR (dev -> staging)
+#   prod    -> promote.yml PR (staging -> prod)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hello-nkp-staging
+resources:
+  - ../../base
+labels:
+  - includeSelectors: false
+    pairs:
+      demos.nutanix.com/environment: staging
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: hello-nkp
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: ENVIRONMENT
+                    value: staging
+images:
+  - name: hello-nkp
+    newName: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp
+    newTag: not-built-yet

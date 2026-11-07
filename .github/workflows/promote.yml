@@ -1,0 +1,112 @@
+# Promotes the exact image digest running in one environment to the next one
+# (dev -> staging -> prod) by opening a pull request against the target
+# overlay. The PR review is the "four-eyes" approval; merging it is the
+# deployment - Flux on NKP reconciles the overlay.
+#
+# Requires: Settings > Actions > General > "Allow GitHub Actions to create and
+# approve pull requests".
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: Demo directory under demos/ (e.g. hello-nkp)
+        required: true
+        type: string
+      from:
+        description: Source environment
+        type: choice
+        options: [dev, staging]
+        default: dev
+      to:
+        description: Target environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: cosign
+      - name: Resolve image to promote
+        id: src
+        env:
+          DEMO: ${{ inputs.demo }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          set -euo pipefail
+          case "$FROM>$TO" in
+            "dev>staging"|"staging>prod") ;;
+            *) echo "::error::invalid promotion path $FROM -> $TO (use dev->staging or staging->prod)"; exit 1 ;;
+          esac
+          [[ "$DEMO" =~ ^[a-z0-9-]+$ ]] || { echo "::error::invalid demo name"; exit 1; }
+          dir="demos/$DEMO"
+          app=$(yq '.app' "$dir/demo.yaml")
+          src="$dir/deploy/overlays/$FROM/kustomization.yaml"
+          image=$(APP="$app" yq '.images[] | select(.name == strenv(APP)) | .newName' "$src")
+          digest=$(APP="$app" yq '.images[] | select(.name == strenv(APP)) | .digest' "$src")
+          if [[ -z "$digest" || "$digest" == "null" ]]; then
+            echo "::error::$FROM has no pinned digest yet - run the demo pipeline on main first"; exit 1
+          fi
+          {
+            echo "dir=$dir"; echo "app=$app"; echo "image=$image"; echo "digest=$digest"
+          } >> "$GITHUB_OUTPUT"
+      - name: Verify signature before promoting (only signed artifacts move forward)
+        env:
+          REF: ${{ steps.src.outputs.image }}@${{ steps.src.outputs.digest }}
+          WORKFLOW_IDENTITY: ^https://github.com/${{ github.repository }}/\.github/workflows/devsecops\.yml@
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF" == ghcr.io/* ]]; then
+            echo "$GH_TOKEN" | cosign login ghcr.io -u "$GH_ACTOR" --password-stdin
+          fi
+          cosign verify "$REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "$WORKFLOW_IDENTITY" > /dev/null
+          echo "signature OK for $REF"
+      - name: Open promotion pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIR: ${{ steps.src.outputs.dir }}
+          APP: ${{ steps.src.outputs.app }}
+          IMAGE: ${{ steps.src.outputs.image }}
+          DIGEST: ${{ steps.src.outputs.digest }}
+          DEMO: ${{ inputs.demo }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          set -euo pipefail
+          target="$DIR/deploy/overlays/$TO/kustomization.yaml"
+          yq -i '(.images[] | select(.name == strenv(APP))) |= (.newName = strenv(IMAGE) | .digest = strenv(DIGEST) | del(.newTag))' "$target"
+          if git diff --quiet; then echo "$TO already runs $DIGEST - nothing to promote"; exit 0; fi
+          branch="promote/${DEMO}/${TO}-${DIGEST:7:12}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "deploy(${TO}): promote ${APP} from ${FROM}"
+          git push --force origin "$branch"
+          body=$(printf '%s\n' \
+            "Promotes **${APP}** from \`${FROM}\` to \`${TO}\`." \
+            "" \
+            "| | |" "|---|---|" \
+            "| Image | \`${IMAGE}\` |" \
+            "| Digest | \`${DIGEST}\` |" \
+            "| Signature | verified (Cosign keyless, devsecops.yml identity) |" \
+            "" \
+            "Merging this PR deploys to **${TO}**: Flux on NKP reconciles \`${target}\`." \
+            "Requested by @${GITHUB_ACTOR} via the promote workflow.")
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "deploy(${TO}): ${APP} ${DIGEST:7:12}" --body "$body"
