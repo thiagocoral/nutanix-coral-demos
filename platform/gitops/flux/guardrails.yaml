@@ -1,0 +1,144 @@
+# Level 3 · G5 admission guardrails, reconciled by Flux from this repository.
+# Apply once per cluster, as cluster admin (the policies are cluster-wide):
+#
+#   kubectl apply -f platform/gitops/flux/guardrails.yaml
+#
+# Prerequisites and the demo walk-through: platform/policies/README.md
+#   - Gatekeeper running (NKP platform application). On other clusters,
+#     uncomment the guardrails-gatekeeper-install Kustomization below.
+#   - Namespaces labelled demos.nutanix.com/environment=<env>
+#     (platform/gitops/flux/hello-nkp.yaml does it).
+#
+# While the repository is private, create the read-only credential in this
+# namespace too and uncomment `secretRef` (same PAT as hello-nkp.yaml):
+#
+#   kubectl -n demos-platform create secret generic github-readonly \
+#     --from-literal=username=git --from-literal=password=<PAT>
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demos-platform
+---
+# Policies are cluster-scoped, so the reconciler needs cluster-admin. Naming
+# it explicitly also works when Flux runs with multi-tenancy lockdown.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: guardrails-reconciler
+  namespace: demos-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: demos-guardrails-reconciler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: guardrails-reconciler
+    namespace: demos-platform
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: nutanix-coral-demos
+  namespace: demos-platform
+spec:
+  interval: 1m
+  url: https://github.com/thiagocoral/nutanix-coral-demos
+  ref:
+    branch: main
+  # secretRef:
+  #   name: github-readonly
+  ignore: |
+    /*
+    !/platform/policies/
+---
+# Gatekeeper: constraint templates first, then the per-environment constraints.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails-gatekeeper-templates
+  namespace: demos-platform
+spec:
+  # dependsOn:
+  #   - name: guardrails-gatekeeper-install
+  interval: 10m
+  serviceAccountName: guardrails-reconciler
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./platform/policies/gatekeeper/templates
+  prune: true
+  wait: true
+  timeout: 3m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails-gatekeeper-constraints
+  namespace: demos-platform
+spec:
+  dependsOn:
+    - name: guardrails-gatekeeper-templates
+  interval: 10m
+  retryInterval: 1m # the constraint CRDs appear a few seconds after the templates
+  serviceAccountName: guardrails-reconciler
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./platform/policies/gatekeeper/rollout
+  prune: true
+---
+# Kyverno: install (Helm), then the per-environment image verification policy.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails-kyverno-install
+  namespace: demos-platform
+spec:
+  interval: 10m
+  serviceAccountName: guardrails-reconciler
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./platform/policies/kyverno/install
+  prune: true
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails-kyverno-policies
+  namespace: demos-platform
+spec:
+  dependsOn:
+    - name: guardrails-kyverno-install
+  interval: 10m
+  retryInterval: 1m
+  serviceAccountName: guardrails-reconciler
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./platform/policies/kyverno/rollout
+  prune: true
+# ---
+# # Only on clusters without Gatekeeper (NKP already has it):
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: guardrails-gatekeeper-install
+#   namespace: demos-platform
+# spec:
+#   interval: 10m
+#   serviceAccountName: guardrails-reconciler
+#   sourceRef:
+#     kind: GitRepository
+#     name: nutanix-coral-demos
+#   path: ./platform/policies/gatekeeper/install
+#   prune: true
+#   wait: true
+#   timeout: 10m

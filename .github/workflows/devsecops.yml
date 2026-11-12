@@ -3,8 +3,8 @@
 #
 # Implements the CI half ("shift-left") of the reference architecture in
 # docs/architecture.md: 8 stages, 12 steps, 6 gates. This workflow covers
-# steps 1-8 and gates G1-G3; G4-G6 are enforced on the NKP cluster
-# (see docs/pipeline/maturity-model.md).
+# steps 1-8 and gates G1-G3, plus a preview of G5. G4-G6 are enforced on the
+# NKP cluster (see docs/pipeline/maturity-model.md and platform/).
 #
 # Adopt it in phases with `maturity-level`, and move each gate from "report"
 # to "enforce" with `enforce-gates` once the team has a clean baseline.
@@ -12,7 +12,8 @@
 #   Level 0  Foundation    lint + tests, build, push, GitOps deploy to dev
 #   Level 1  Shift-left    + G1 secrets (Gitleaks), G2 SAST (Semgrep), SCA/IaC (Trivy)
 #   Level 2  Supply chain  + G3 image scan, SBOM (Syft), signature + attestation (Cosign)
-#   Level 3  Runtime       cluster-side: admission, policies, runtime (platform/)
+#   Level 3  Runtime       + G5 admission preview: the cluster's own policies
+#                          (platform/policies) run in CI; enforced on NKP
 # =============================================================================
 name: devsecops
 
@@ -32,11 +33,11 @@ on:
         type: string
         required: true
       maturity-level:
-        description: 0 foundation | 1 shift-left | 2 supply chain
+        description: 0 foundation | 1 shift-left | 2 supply chain | 3 runtime (G5 preview)
         type: number
         default: 2
       enforce-gates:
-        description: Comma-separated gates that block the pipeline (G1,G2,G3). Others only report.
+        description: Comma-separated gates that block the pipeline (G1,G2,G3,G5). Others only report.
         type: string
         default: "G1,G3"
       python-version:
@@ -50,6 +51,10 @@ on:
         description: Registry namespace/project. Empty = <owner>/<repo> (GHCR convention)
         type: string
         default: ""
+      policy-path:
+        description: Cluster admission policies previewed at level 3 (Gatekeeper + Kyverno)
+        type: string
+        default: platform/policies
       upload-sarif:
         description: Upload findings to GitHub code scanning (free on public repos only)
         type: boolean
@@ -80,6 +85,7 @@ jobs:
       enforce-g1: ${{ steps.vars.outputs.enforce-g1 }}
       enforce-g2: ${{ steps.vars.outputs.enforce-g2 }}
       enforce-g3: ${{ steps.vars.outputs.enforce-g3 }}
+      enforce-g5: ${{ steps.vars.outputs.enforce-g5 }}
     steps:
       - id: vars
         # Inputs are passed through env (never interpolated into the script) to
@@ -106,7 +112,7 @@ jobs:
             echo "version=${GITHUB_SHA::7}"
           } >> "$GITHUB_OUTPUT"
           gates=",${ENFORCE// /},"
-          for g in G1 G2 G3; do
+          for g in G1 G2 G3 G5; do
             if [[ "${gates^^}" == *",$g,"* ]]; then mode=true; else mode=false; fi
             echo "enforce-${g,,}=$mode" >> "$GITHUB_OUTPUT"
           done
@@ -414,15 +420,112 @@ jobs:
           path: sbom.*.json
 
   # ---------------------------------------------------------------------------
+  # Level 3 - G5 admission preview. The cluster's own admission policies
+  # (platform/policies) run here first, against exactly what Flux will apply
+  # in dev, so a change the cluster would reject fails in CI instead of in a
+  # Flux reconcile. The cluster stays the enforcement point.
+  admission:
+    name: "L3 · G5 Admission preview"
+    needs: [plan, image, supply-chain]
+    if: >-
+      ${{ !cancelled() && inputs.maturity-level >= 3
+          && needs.plan.result == 'success'
+          && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      POLICY_PATH: ${{ inputs.policy-path }}
+      ENFORCE: ${{ needs.plan.outputs.enforce-g5 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: gator kyverno
+      - name: Render the dev overlay as Flux will apply it
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          DEPLOY_PATH: ${{ inputs.deploy-path }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cp -r "$DEPLOY_PATH" "$work/deploy"
+          overlay="$work/deploy/overlays/dev"
+          if [[ -n "$DIGEST" ]]; then # the same edit deploy-dev is about to commit
+            yq -i '(.images[] | select(.name == strenv(APP_NAME))) |= (.newName = strenv(IMAGE) | .digest = strenv(DIGEST) | del(.newTag))' "$overlay/kustomization.yaml"
+          fi
+          kubectl kustomize "$overlay" > dev.yaml
+      - name: G5 · Gatekeeper constraints (gator)
+        run: |
+          set -euo pipefail
+          kubectl kustomize "$POLICY_PATH/gatekeeper/templates" > templates.yaml
+          kubectl kustomize "$POLICY_PATH/gatekeeper/constraints" > constraints.yaml
+          if gator test -f templates.yaml -f constraints.yaml -f dev.yaml > gator.txt 2>&1; then
+            echo "### G5 · Gatekeeper: dev manifests pass every constraint" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat gator.txt
+          {
+            echo "### G5 · Gatekeeper: the cluster would reject these manifests"
+            echo '```'; cat gator.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ENFORCE" == true ]]; then echo "::error::G5 gate - Gatekeeper violations"; exit 1; fi
+          echo "::warning::G5 (report mode) - Gatekeeper violations"
+      - name: Registry login
+        if: needs.supply-chain.result == 'success'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ secrets.registry-username || github.actor }}
+          password: ${{ secrets.registry-password || secrets.GITHUB_TOKEN }}
+      - name: G5 · Kyverno image signature + SBOM attestation
+        # Only once the image is pushed and signed (not on pull requests).
+        if: needs.supply-chain.result == 'success'
+        env:
+          REF: ${{ needs.plan.outputs.image }}@${{ needs.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: admission-preview' \
+            'spec:' '  containers:' '    - name: app' "      image: ${REF}" > pod.yaml
+          set +e
+          kyverno apply "$POLICY_PATH/kyverno/policies/verify-images.yaml" \
+            --resource pod.yaml --registry --detailed-results --remove-color > kyverno.txt 2>&1
+          rc=$?
+          set -e
+          cat kyverno.txt
+          if [[ $rc -eq 0 ]] && grep -Eq 'pass: [1-9]' kyverno.txt; then
+            echo "### G5 · Kyverno: \`$REF\` is signed and SBOM-attested by this pipeline" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### G5 · Kyverno: the cluster would not admit \`$REF\`"
+            echo '```'; cat kyverno.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $rc -eq 0 ]]; then
+            echo "::warning::the Kyverno policy did not match this image - check matchImageReferences for your registry"
+          elif [[ "$ENFORCE" == true ]]; then
+            echo "::error::G5 gate - image signature/attestation check failed"; exit 1
+          else
+            echo "::warning::G5 (report mode) - image signature/attestation check failed"
+          fi
+
+  # ---------------------------------------------------------------------------
   # Level 0 - GitOps: CI never touches the cluster. It pins the new digest in
   # the dev overlay; Flux on NKP pulls the change (works behind VPN/firewalls).
   deploy-dev:
     name: "L0 · GitOps update (dev)"
-    needs: [plan, image, supply-chain]
+    needs: [plan, image, supply-chain, admission]
     if: >-
       ${{ !cancelled() && needs.plan.outputs.publish == 'true'
           && needs.image.result == 'success'
-          && contains(fromJSON('["success","skipped"]'), needs.supply-chain.result) }}
+          && contains(fromJSON('["success","skipped"]'), needs.supply-chain.result)
+          && contains(fromJSON('["success","skipped"]'), needs.admission.result) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -481,7 +584,7 @@ jobs:
   # ---------------------------------------------------------------------------
   report:
     name: Gate report
-    needs: [plan, quality, secrets, sast, sca-iac, image, supply-chain, deploy-dev]
+    needs: [plan, quality, secrets, sast, sca-iac, image, supply-chain, admission, deploy-dev]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -492,6 +595,7 @@ jobs:
           R_SCA: ${{ needs.sca-iac.result }}
           R_IMAGE: ${{ needs.image.result }}
           R_SUPPLY: ${{ needs.supply-chain.result }}
+          R_ADMISSION: ${{ needs.admission.result }}
           R_DEPLOY: ${{ needs.deploy-dev.result }}
         run: |
           icon() { case "$1" in success) echo "✅";; failure) echo "❌";; skipped) echo "⏭️";; *) echo "⚠️";; esac; }
@@ -505,6 +609,7 @@ jobs:
             echo "| SCA + IaC | G2 | $(icon "$R_SCA") $R_SCA |"
             echo "| Build + image scan + push | G3 | $(icon "$R_IMAGE") $R_IMAGE |"
             echo "| SBOM + signature + attestation | - | $(icon "$R_SUPPLY") $R_SUPPLY |"
+            echo "| Admission preview (L3) | G5 | $(icon "$R_ADMISSION") $R_ADMISSION |"
             echo "| GitOps update (dev) | - | $(icon "$R_DEPLOY") $R_DEPLOY |"
             echo
             echo "G4 (registry), G5 (admission) and G6 (runtime) are enforced on NKP - see platform/."

@@ -1,0 +1,25 @@
+# Allowed and pinned, but the init container has no resources and the main
+# container misses the memory limit and a read-only root filesystem.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gpu
+spec:
+  serviceName: gpu
+  selector:
+    matchLabels: {app: gpu}
+  template:
+    metadata:
+      labels: {app: gpu}
+    spec:
+      initContainers:
+        - name: init
+          image: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp@sha256:8b09e4816c342e69b033f0c745095a3d98c4baa30529bee1f9428728d3693ff2
+          securityContext:
+            readOnlyRootFilesystem: true
+      containers:
+        - name: app
+          image: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp@sha256:8b09e4816c342e69b033f0c745095a3d98c4baa30529bee1f9428728d3693ff2
+          resources:
+            requests: {cpu: "1", memory: 1Gi}
+            limits: {nvidia.com/gpu: 1}

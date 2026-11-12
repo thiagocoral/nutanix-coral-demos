@@ -6,7 +6,7 @@ architecture. CI never applies these. Platform admins (or Flux) do.
 | Path | What | Status |
 |---|---|---|
 | `gitops/flux/` | Plain-Flux GitRepository + Kustomizations per demo/environment | ✅ |
-| `policies/` | Admission policies: signed images only (Cosign identity), allowed registries, no `:latest`, non-root, resources (G5) | 🔜 M2 |
-| `catalog/` | NKP custom catalog to enable the guardrails per workspace | 🔜 M2 |
+| `policies/` | [Admission guardrails](policies/README.md): signed images only (Cosign identity), allowed registry, digest, resources, hardening (G5) | ✅ ready for validation |
+| `catalog/` | NKP custom catalog to enable the guardrails per workspace | 🔜 after the guardrails are validated |
 
 See the [roadmap](../docs/roadmap.md).

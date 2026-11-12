@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title desc">
   <title id="title">DevSecOps pipeline: commit to production on NKP</title>
-  <desc id="desc">Twelve steps. CI on GitHub Actions: commit with secret scan (G1), lint and tests, SAST and SCA/IaC (G2), build, image scan before push (G3), signature and SBOM. CD on NKP: push to registry (G4 planned), GitOps digest commit, Flux reconciles, admission control (G5 planned), runtime protection (G6 planned), environments dev, staging and prod promoted by pull request.</desc>
+  <desc id="desc">Twelve steps. CI on GitHub Actions: commit with secret scan (G1), lint and tests, SAST and SCA/IaC (G2), build, image scan before push (G3), signature and SBOM. CD on NKP: push to registry (G4 planned), GitOps digest commit, Flux reconciles, admission control with Gatekeeper and Kyverno (G5), runtime protection (G6 planned), environments dev, staging and prod promoted by pull request.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#9A9AB0"/>
@@ -148,15 +148,15 @@
     <text class="tool" x="14" y="97">drift auto-corrected</text>
     <rect class="native" x="10" y="122" width="130" height="24" rx="12"/><text class="native-t" x="75" y="138">native in NKP</text>
   </g>
-  <!-- 11 Admission (planned) -->
+  <!-- 11 Admission -->
   <g transform="translate(525,350)">
-    <rect class="card-planned" width="150" height="160" rx="12"/>
-    <circle cx="22" cy="24" r="11" fill="#8A8A9A"/><text class="num" x="22" y="28">11</text>
+    <rect class="card" width="150" height="160" rx="12"/>
+    <circle cx="22" cy="24" r="11" fill="#131313"/><text class="num" x="22" y="28">11</text>
     <rect x="108" y="13" width="32" height="20" rx="10" fill="#12A39A"/><text class="lvl" x="124" y="27">L3</text>
-    <text class="ttl-planned" x="14" y="58">Admission</text>
-    <text class="tool" x="14" y="80">signed + allowed</text>
-    <text class="tool" x="14" y="97">registry, no :latest</text>
-    <rect class="gate-planned" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G5 policy → reject</text>
+    <text class="ttl" x="14" y="58">Admission</text>
+    <text class="tool" x="14" y="80">Gatekeeper · Kyverno</text>
+    <text class="tool" x="14" y="97">signed, pinned, hardened</text>
+    <rect class="gate" x="10" y="122" width="130" height="24" rx="12"/><text class="gate-t" x="75" y="138">G5 policy → reject</text>
   </g>
   <!-- 12 Runtime (planned) -->
   <g transform="translate(361,350)">

@@ -25,12 +25,16 @@ dev → staging → prod, with the same digest running in all three environments
   `<app>-secrets` or entered in the UI
 - Demo scripts EN + PT-BR; partner-friendly lab guide
 
-## M2 · Level 3: platform guardrails (shield-right)
+## M2 · Level 3: platform guardrails (shield-right) · G5 ✅ ready for validation
 
-- `platform/policies/`: Kyverno `verifyImages` (Cosign identity = `devsecops.yml`),
-  allowed registries, no `:latest`, non-root, resources required, using
-  Gatekeeper (native NKP) where possible. Modes go `dryrun → warn → deny`
-- Demo moment: deploy an unsigned image and watch admission reject it (G5)
+- ✅ `platform/policies/`: Kyverno `ImageValidatingPolicy` (Cosign identity =
+  `devsecops.yml` on main + signed SBOM), Gatekeeper (native in NKP) for allowed
+  registry, digest, resources and read-only rootfs, Pod Security `restricted`.
+  dev `dryrun`, staging `warn`, prod `deny`
+- ✅ Same policies previewed in CI (`maturity-level: 3`, gate G5) and unit-tested
+  (`platform-policies.yml`)
+- ✅ Demo moment: a tampered image in the right registry is rejected in prod (G5)
+- 🔜 Validate on an NKP cluster from the Mac
 - NetworkPolicy / Cilium + Hubble visualization, Falco runtime alert (G6)
 - Delivered as an **NKP custom catalog** (Git) so any workspace can enable it
 

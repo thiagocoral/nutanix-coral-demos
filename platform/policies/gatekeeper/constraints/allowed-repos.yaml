@@ -1,0 +1,22 @@
+# Base constraint: deny everywhere it matches. The rollout/<env> overlays
+# scope it to one environment and set its enforcement action. CI runs this
+# base version against every demo (devsecops.yml, level 3).
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: DemosAllowedRepos
+metadata:
+  name: demos-allowed-repos
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: [Pod]
+      - apiGroups: [apps]
+        kinds: [Deployment, StatefulSet, DaemonSet, ReplicaSet]
+      - apiGroups: [batch]
+        kinds: [Job, CronJob]
+  parameters:
+    # Forks: change this to your registry. Add your Harbor project on NKP
+    # here when you move off GHCR (docs/guides/harbor-on-nkp.md).
+    repos:
+      - ghcr.io/thiagocoral/nutanix-coral-demos/

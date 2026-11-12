@@ -1,0 +1,64 @@
+# G5 · Containers must declare resources, so one demo cannot starve the
+# others on a shared NKP cluster.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: demosrequiredresources
+  annotations:
+    description: >-
+      Every container and init container must set the listed resource fields,
+      written as "requests.cpu", "requests.memory", "limits.memory", ...
+spec:
+  crd:
+    spec:
+      names:
+        kind: DemosRequiredResources
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            required:
+              type: array
+              items:
+                type: string
+                pattern: "^(requests|limits)\\.[a-z0-9./-]+$"
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package demosrequiredresources
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          field := input.parameters.required[_]
+          not has_resource(container, field)
+          msg := sprintf("container <%v> must set resources.%v", [container.name, field])
+        }
+
+        # "limits.nvidia.com/gpu" -> resources["limits"]["nvidia.com/gpu"]
+        has_resource(container, field) {
+          parts := split(field, ".")
+          name := concat(".", array.slice(parts, 1, count(parts)))
+          value := container.resources[parts[0]][name]
+          value != ""
+        }
+
+        input_containers[c] {
+          c := pod_spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.initContainers[_]
+        }
+
+        pod_spec = spec {
+          input.review.object.kind == "Pod"
+          spec := input.review.object.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.template.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.jobTemplate.spec.template.spec
+        }

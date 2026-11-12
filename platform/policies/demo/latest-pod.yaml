@@ -1,0 +1,13 @@
+# What "kubectl run web --image=nginx:latest" creates. Breaks almost every
+# rule: unknown registry, mutable tag, runs as root, no resources, writable
+# root filesystem.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/part-of: admission-demo
+spec:
+  containers:
+    - name: web
+      image: nginx:latest

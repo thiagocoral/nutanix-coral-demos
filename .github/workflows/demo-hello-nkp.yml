@@ -40,5 +40,5 @@ jobs:
       app-name: hello-nkp
       app-path: demos/hello-nkp/app
       deploy-path: demos/hello-nkp/deploy
-      maturity-level: 2
+      maturity-level: 3 # 3 adds the G5 admission preview (report mode)
       enforce-gates: G1,G3

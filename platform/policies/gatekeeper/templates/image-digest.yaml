@@ -1,0 +1,50 @@
+# G5 · Images must be pinned by digest. Tags (:latest above all) are mutable,
+# so what runs could differ from what the pipeline scanned and signed.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: demosimagedigest
+  annotations:
+    description: >-
+      Every container image must be referenced by an immutable digest
+      (image@sha256:...). Tags such as :latest are rejected.
+spec:
+  crd:
+    spec:
+      names:
+        kind: DemosImageDigest
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package demosimagedigest
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not regex.match(`@sha256:[a-f0-9]{64}$`, container.image)
+          msg := sprintf("container <%v> uses image <%v>: pin it by digest (@sha256:...), tags such as :latest can change after the image was scanned and signed", [container.name, container.image])
+        }
+
+        input_containers[c] {
+          c := pod_spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.initContainers[_]
+        }
+
+        input_containers[c] {
+          c := pod_spec.ephemeralContainers[_]
+        }
+
+        pod_spec = spec {
+          input.review.object.kind == "Pod"
+          spec := input.review.object.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.template.spec
+        }
+
+        pod_spec = spec {
+          spec := input.review.object.spec.jobTemplate.spec.template.spec
+        }

@@ -6,7 +6,7 @@ description: >
 
 inputs:
   tools:
-    description: Space-separated list of tools to install (trivy gitleaks cosign syft)
+    description: Space-separated list of tools to install (trivy gitleaks cosign syft gator kyverno)
     required: true
   trivy-version:
     default: "0.76.2"
@@ -16,6 +16,10 @@ inputs:
     default: "3.1.4"
   syft-version:
     default: "1.57.0"
+  gator-version: # Gatekeeper CLI - keep in step with platform/policies/gatekeeper
+    default: "3.23.1"
+  kyverno-version: # Kyverno CLI - keep in step with the chart in platform/policies/kyverno/install
+    default: "1.19.2"
 
 runs:
   using: composite
@@ -28,6 +32,8 @@ runs:
         GITLEAKS_VERSION: ${{ inputs.gitleaks-version }}
         COSIGN_VERSION: ${{ inputs.cosign-version }}
         SYFT_VERSION: ${{ inputs.syft-version }}
+        GATOR_VERSION: ${{ inputs.gator-version }}
+        KYVERNO_VERSION: ${{ inputs.kyverno-version }}
       run: |
         set -euo pipefail
         bin="${RUNNER_TEMP}/security-tools/bin"
@@ -40,7 +46,14 @@ runs:
           local url="$1" asset="$2" sums="$3"
           curl -sSfL -o "$work/$asset" "$url"
           curl -sSfL -o "$work/checksums.txt" "$sums"
+          sed -i 's#  \./#  #' "$work/checksums.txt" # some releases list "./<asset>"
           (cd "$work" && grep " ${asset}\$" checksums.txt | sha256sum -c -)
+        }
+
+        # untar_bin <archive> <binary>: install a binary wherever it sits in the archive
+        untar_bin() {
+          local x="$work/x-$2"; mkdir -p "$x"; tar -xzf "$1" -C "$x"
+          install -m 0755 "$(find "$x" -type f -name "$2" | head -n1)" "$bin/$2"
         }
 
         for tool in $TOOLS; do
@@ -64,6 +77,16 @@ runs:
               asset="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
               fetch "$base/$asset" "$asset" "$base/syft_${SYFT_VERSION}_checksums.txt"
               tar -xzf "$work/$asset" -C "$bin" syft ;;
+            gator)
+              base="https://github.com/open-policy-agent/gatekeeper/releases/download/v${GATOR_VERSION}"
+              asset="gator-v${GATOR_VERSION}-linux-amd64.tar.gz"
+              fetch "$base/$asset" "$asset" "$base/sha256sums.txt"
+              untar_bin "$work/$asset" gator ;;
+            kyverno)
+              base="https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}"
+              asset="kyverno-cli_v${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+              fetch "$base/$asset" "$asset" "$base/checksums.txt"
+              untar_bin "$work/$asset" kyverno ;;
             *) echo "::error::unknown tool '$tool'"; exit 1 ;;
           esac
           echo "installed $tool"

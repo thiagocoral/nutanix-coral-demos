@@ -1,0 +1,31 @@
+# Hardened pod used by tamper-image.sh. It passes Pod Security "restricted"
+# and every Gatekeeper constraint, so the only thing left to judge is the
+# image signature (Kyverno).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: __NAME__
+  labels:
+    app.kubernetes.io/part-of: admission-demo
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: __IMAGE__
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]

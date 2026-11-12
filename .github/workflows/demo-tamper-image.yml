@@ -1,0 +1,73 @@
+# Prepares act 5 of the hello-nkp demo: "someone with registry credentials
+# pushes straight to the registry and skips the pipeline". Copies the image a
+# demo runs in dev, changes one label (new digest, so the pipeline's signature
+# no longer covers it) and pushes it as :tampered. Runs here so the presenter's
+# laptop needs nothing but kubectl.
+name: "demo · tampered image"
+
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: Demo whose dev image is copied
+        type: string
+        default: hello-nkp
+
+permissions: {}
+
+jobs:
+  tamper:
+    name: Push an unsigned copy of the dev image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-security-tools
+        with:
+          tools: cosign
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the tampered copy
+        env:
+          DEMO: ${{ inputs.demo }}
+        run: |
+          set -euo pipefail
+          [[ "$DEMO" =~ ^[a-z][a-z0-9-]{1,40}$ ]] || { echo "::error::invalid demo name"; exit 1; }
+          overlay="demos/$DEMO/deploy/overlays/dev/kustomization.yaml"
+          image=$(yq '.images[0].newName' "$overlay")
+          digest=$(yq '.images[0].digest // ""' "$overlay")
+          [[ -n "$digest" ]] || { echo "::error::$DEMO has no image in dev yet"; exit 1; }
+          signed="${image}@${digest}"
+
+          printf 'FROM %s\nLABEL demos.nutanix.com/tampered="true"\n' "$signed" \
+            | docker build --quiet --platform linux/amd64 -t "${image}:tampered" -
+          docker push --quiet "${image}:tampered"
+          tampered="${image}@$(docker buildx imagetools inspect "${image}:tampered" --format '{{json .Manifest}}' | jq -r .digest)"
+
+          # Prove the point before the demo does: the copy carries no signature.
+          if cosign verify "$tampered" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity-regexp '.*' > /dev/null 2>&1; then
+            echo "::error::the tampered copy unexpectedly verifies"; exit 1
+          fi
+
+          {
+            echo "### Tampered image ready"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Signed (from the pipeline) | \`$signed\` |"
+            echo "| Tampered (no signature) | \`$tampered\` |"
+            echo
+            echo "On the presenter's laptop, from the repository root:"
+            echo
+            echo '```bash'
+            echo "bash platform/policies/demo/render-pods.sh $signed $tampered"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

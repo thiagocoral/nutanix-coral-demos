@@ -1,0 +1,80 @@
+# Policy unit tests. Run with: gator verify platform/policies/gatekeeper/tests
+# (CI: .github/workflows/platform-policies.yml)
+kind: Suite
+apiVersion: test.gatekeeper.sh/v1alpha1
+metadata:
+  name: demos-guardrails
+tests:
+  - name: allowed-repos
+    template: ../templates/allowed-repos.yaml
+    constraint: ../constraints/allowed-repos.yaml
+    cases:
+      - name: compliant-deployment
+        object: cases/compliant-deployment.yaml
+        assertions:
+          - violations: no
+      - name: latest-pod
+        object: cases/latest-pod.yaml
+        assertions:
+          - violations: 1
+            message: not from an allowed repository
+      - name: tagged-cronjob
+        object: cases/tagged-cronjob.yaml
+        assertions:
+          - violations: no
+  - name: image-digest
+    template: ../templates/image-digest.yaml
+    constraint: ../constraints/image-digest.yaml
+    cases:
+      - name: compliant-deployment
+        object: cases/compliant-deployment.yaml
+        assertions:
+          - violations: no
+      - name: latest-pod
+        object: cases/latest-pod.yaml
+        assertions:
+          - violations: 1
+            message: pin it by digest
+      - name: tagged-cronjob
+        object: cases/tagged-cronjob.yaml
+        assertions:
+          - violations: 1
+  - name: required-resources
+    template: ../templates/required-resources.yaml
+    constraint: ../constraints/required-resources.yaml
+    cases:
+      - name: compliant-deployment
+        object: cases/compliant-deployment.yaml
+        assertions:
+          - violations: no
+      - name: latest-pod
+        object: cases/latest-pod.yaml
+        assertions:
+          - violations: 3
+      - name: tagged-cronjob
+        object: cases/tagged-cronjob.yaml
+        assertions:
+          - violations: no
+      - name: gpu-statefulset
+        object: cases/gpu-statefulset.yaml
+        assertions:
+          - violations: 4
+          - violations: 1
+            message: container <app> must set resources.limits.memory
+  - name: read-only-rootfs
+    template: ../templates/read-only-rootfs.yaml
+    constraint: ../constraints/read-only-rootfs.yaml
+    cases:
+      - name: compliant-deployment
+        object: cases/compliant-deployment.yaml
+        assertions:
+          - violations: no
+      - name: latest-pod
+        object: cases/latest-pod.yaml
+        assertions:
+          - violations: 1
+      - name: gpu-statefulset
+        object: cases/gpu-statefulset.yaml
+        assertions:
+          - violations: 1
+            message: container <app>
