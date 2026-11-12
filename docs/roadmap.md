@@ -2,7 +2,7 @@
 
 No deadlines. Each milestone produces something you can demo on its own.
 
-## M0 · Foundation ✅ (this commit)
+## M0 · Foundation ✅
 
 - Repository structure, conventions and contribution guide
 - Reusable DevSecOps pipeline, maturity levels 0–2, gates G1–G3 (report/enforce)
@@ -11,8 +11,10 @@ No deadlines. Each milestone produces something you can demo on its own.
 - Guides: secrets, Harbor (draft), GitHub setup
 - `scripts/new-demo.py` scaffolder
 
-**Next action:** push, run the pipeline on GitHub, then deploy hello-nkp on an
-NKP cluster from the Mac (over the VPN) and mark the demo `validated`.
+**Validated on NKP (2026-11-12):** hello-nkp delivered end to end on an HPOC
+NKP workload cluster (Kubernetes v1.35, Flux bundled with NKP), from the Mac with
+only `kubectl`: pipeline on `main`, GitOps to dev, then signed PR promotions
+dev → staging → prod, with the same digest running in all three environments.
 
 ## M1 · NAI demo: "Chat with your documents"
 

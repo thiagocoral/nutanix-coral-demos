@@ -13,7 +13,7 @@ itself a demo: a template customers can adopt in phases, aligned to the
 
 | Demo | Products | What it shows | Status |
 |---|---|---|---|
-| [hello-nkp](demos/hello-nkp) | NKP | Commit to prod: CI security gates, signed images, GitOps with Flux, PR promotion dev → staging → prod, admission that rejects unsigned images | ready for validation |
+| [hello-nkp](demos/hello-nkp) | NKP | Commit to prod: CI security gates, signed images, GitOps with Flux, PR promotion dev → staging → prod | validated on NKP |
 | *nai-chat* (planned) | NAI · NUS · NKP | RAG chat over documents in Nutanix Objects, LLM served by NAI | [roadmap](docs/roadmap.md) |
 | *self-service* (planned) | NCM · NKP | Self-service demo environments from NCM | [roadmap](docs/roadmap.md) |
 

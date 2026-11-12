@@ -12,4 +12,4 @@ environments: [dev, staging, prod]
 duration-minutes: 24
 audience: [platform-team, devops, security, executives]
 owner: thiagocoral
-status: ready-for-validation # draft | ready-for-validation | validated
+status: validated # draft | ready-for-validation | validated
