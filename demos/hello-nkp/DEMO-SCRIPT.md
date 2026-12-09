@@ -10,7 +10,7 @@
 
 - [ ] NKP cluster reachable (VPN up), `kubectl` context set
 - [ ] hello-nkp and the guardrails deployed: `scripts/demo.sh up --guardrails` ([guide](../../docs/guides/deploy-on-nkp.md)), then `scripts/demo.sh status`
-- [ ] Three browser tabs, one per environment: `scripts/demo.sh open` in its own terminal (localhost:8081/8082/8083)
+- [ ] Three browser tabs, one per environment: the URLs from `scripts/demo.sh status` (no load balancer? `scripts/demo.sh open` gives localhost:8081/8082/8083)
 - [ ] GitHub tabs: repo, **Actions**, last green run of `demo · hello-nkp`
 - [ ] Optional: Kommander UI open on the workspace → Projects → CD
 - [ ] A branch ready for act 2: `git switch -c demo/leak`

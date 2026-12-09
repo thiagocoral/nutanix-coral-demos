@@ -36,8 +36,14 @@ scripts/demo.sh check   # tells you what the cluster has and what is missing
 
 ```bash
 scripts/demo.sh up --guardrails   # ~5 min: Flux (if missing), the demo, Kyverno + Gatekeeper policies
-scripts/demo.sh open              # dev, staging and prod on http://localhost:8081, 8082, 8083
+scripts/demo.sh status            # one URL per environment: open them in a browser
 ```
+
+Each environment's Service is a **LoadBalancer**: on NKP it gets an IP on the
+lab network (MetalLB, configured when the cluster is created), so anyone on
+that network or VPN opens the URL directly. On a cluster without a load
+balancer the URL stays `pending`: then `scripts/demo.sh open` port-forwards
+dev, staging and prod to `localhost:8081`, `8082` and `8083`.
 
 Without `--guardrails` you get the demo without act 5. You can add the
 guardrails later with `scripts/demo.sh guardrails`.
@@ -74,8 +80,7 @@ Then, from the laptop:
 
 ```bash
 scripts/demo.sh guardrails   # labels the Project namespaces and installs the guardrails (act 5)
-scripts/demo.sh status       # the three environments at a glance
-scripts/demo.sh open
+scripts/demo.sh status       # the three environments at a glance, with their URLs
 ```
 
 `guardrails` labels the namespaces that the Projects created, so each one gets
@@ -91,7 +96,7 @@ Same commands as path B. `up` sees there is no Flux and installs it in
 | Moment | Command |
 |---|---|
 | Before starting | `scripts/demo.sh status`: every environment `True`, pods ready |
-| Show the three environments | `scripts/demo.sh open` (keep it running in its own terminal) |
+| Show the three environments | The URLs from `scripts/demo.sh status` (or `scripts/demo.sh open` without a load balancer) |
 | After merging a release (act 3) or a promotion PR (act 4) | `scripts/demo.sh sync`: Flux pulls now instead of within its 1-5 min interval |
 | Act 5 | `bash platform/policies/demo/admission-check.sh platform/policies/demo/latest-pod.yaml` |
 
@@ -126,4 +131,6 @@ from real clusters (✅ found, ❌ absent, ? not checked yet):
 | Guardrails: the **signed** image is rejected in prod | Kyverno cannot reach Sigstore (`rekor.sigstore.dev`, `tuf-repo-cdn.sigstore.dev`) or GHCR |
 | Path A: guardrails do nothing | Namespaces not labelled: run `scripts/demo.sh guardrails` again after creating the Projects |
 | Path A: CD source error on the namespace | The Project namespace must be exactly `hello-nkp-<env>` |
+| URL stays `pending` | The cluster has no load balancer, or its IP pool is used up: `kubectl -n hello-nkp-dev describe svc hello-nkp`. Meanwhile, `scripts/demo.sh open` |
+| URL does not open from the laptop | The load balancer IP pool must be reachable from your network or VPN |
 | `open`: "address already in use" | A previous `open` is still running: stop it (Ctrl-C) or close that terminal |

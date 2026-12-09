@@ -10,7 +10,7 @@
 
 - [ ] Cluster NKP acessível (VPN conectada), contexto do `kubectl` configurado
 - [ ] hello-nkp e os guardrails implantados: `scripts/demo.sh up --guardrails` ([guia](../../docs/guides/deploy-on-nkp.md)), depois `scripts/demo.sh status`
-- [ ] Três abas no navegador, uma por ambiente: `scripts/demo.sh open` num terminal separado (localhost:8081/8082/8083)
+- [ ] Três abas no navegador, uma por ambiente: as URLs do `scripts/demo.sh status` (sem load balancer? `scripts/demo.sh open` abre localhost:8081/8082/8083)
 - [ ] Abas do GitHub: repositório, **Actions** e a última execução verde de `demo · hello-nkp`
 - [ ] Opcional: UI do Kommander aberta em Workspace → Projects → CD
 - [ ] Uma branch pronta para o ato 2: `git switch -c demo/leak`

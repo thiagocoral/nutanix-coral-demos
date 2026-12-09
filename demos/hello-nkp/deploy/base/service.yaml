@@ -1,9 +1,13 @@
+# LoadBalancer: on NKP each environment gets its own IP on the lab network
+# (MetalLB, set up with the cluster), so the audience opens it in a browser.
+# Without a load balancer the IP stays <pending> and `scripts/demo.sh open`
+# still works through port-forward.
 apiVersion: v1
 kind: Service
 metadata:
   name: hello-nkp
 spec:
-  type: ClusterIP
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: hello-nkp
   ports:

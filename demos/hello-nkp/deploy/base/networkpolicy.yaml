@@ -18,10 +18,13 @@ spec:
       app.kubernetes.io/name: hello-nkp
   policyTypes: [Ingress, Egress]
   ingress:
-    # HTTP from any namespace (ingress controller, port-forward, other demos).
-    # Tighten to the ingress controller namespace in production.
+    # HTTP from any namespace (ingress controller, port-forward, other demos)
+    # and from outside the cluster through the LoadBalancer Service. A demo
+    # page is meant to be reached; in production, allow only the ingress path.
     - from:
         - namespaceSelector: {}
+        - ipBlock:
+            cidr: 0.0.0.0/0
       ports:
         - port: 8080
           protocol: TCP
