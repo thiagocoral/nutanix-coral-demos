@@ -9,7 +9,7 @@
 #   scripts/demo.sh guardrails            only the guardrails (e.g. demo deployed by NKP Projects CD)
 #   scripts/demo.sh status                the environments at a glance: sync, digest, pods
 #   scripts/demo.sh sync                  make Flux pull Git now instead of waiting for its interval
-#   scripts/demo.sh open                  port-forward dev, staging, prod to localhost:8081-8083
+#   scripts/demo.sh open                  port-forward to localhost:8081-8083 (when there is no load balancer)
 #   scripts/demo.sh down [--guardrails]   remove what `up` created
 #
 # Options:  --demo <name>   demo under demos/ (default: hello-nkp)
@@ -336,8 +336,19 @@ cmd_up() {
   if ! wait_ready "$GITOPS_NS" 5m $(demo_kustomizations); then
     die "not everything is Ready yet: run 'scripts/demo.sh status' in a minute, or see the guide's troubleshooting"
   fi
+  # give the load balancer a moment to hand out the IPs
+  local i=0 env waiting
+  while [ "$i" -lt 30 ]; do
+    waiting=0
+    for env in $ENVS; do
+      if [ "$(env_url "$DEMO-$env")" = pending ]; then waiting=1; fi
+    done
+    if [ "$waiting" -eq 0 ]; then break; fi
+    sleep 2
+    i=$((i + 2))
+  done
   cmd_status
-  printf '\n%sNext:%s scripts/demo.sh open   (dev, staging and prod on localhost:%s-%s)\n' "$B" "$N" "$FIRST_PORT" "$((FIRST_PORT + 2))"
+  printf '\n%sNext:%s open the URLs above in a browser (no URL? scripts/demo.sh open)\n' "$B" "$N"
 }
 
 install_guardrails() {
@@ -423,8 +434,8 @@ EOF
 cmd_status() {
   need_cluster
   step "$DEMO environments"
-  printf '  %s%-9s %-7s %-18s %-14s %-7s %s%s\n' "$B" ENV SYNCED "GIT REVISION" "IMAGE DIGEST" PODS GUARDRAIL "$N"
-  local env ns ready rev image digest want have mode guarded=false
+  printf '  %s%-9s %-7s %-14s %-14s %-6s %-10s %s%s\n' "$B" ENV SYNCED "GIT REVISION" "IMAGE DIGEST" PODS GUARDRAIL URL "$N"
+  local env ns ready rev image digest want have mode url pending=0 guarded=false
   if has_crd constrainttemplates.templates.gatekeeper.sh && has_crd imagevalidatingpolicies.policies.kyverno.io; then
     guarded=true
   fi
@@ -451,12 +462,28 @@ cmd_status() {
     fi
     case "$env" in dev) mode=${mode:+dryrun} ;; staging) mode=${mode:+warn} ;; prod) mode=${mode:+deny} ;; esac
     rev=${rev#*sha1:}
-    printf '  %-9s %-7s %-18s %-14s %-7s %s\n' "$env" "${ready:--}" "${rev:0:12}" "${digest:0:12}" \
-      "${want:+${have:-0}/$want}" "${mode:-off}"
+    url=$(env_url "$ns")
+    case "$url" in pending) pending=1 ;; esac
+    printf '  %-9s %-7s %-14s %-14s %-6s %-10s %s\n' "$env" "${ready:--}" "${rev:0:12}" "${digest:0:12}" \
+      "${want:+${have:-0}/$want}" "${mode:-off}" "${url:--}"
   done
+  if [ "$pending" -eq 1 ]; then
+    info "URL pending: no load balancer IP (yet). Wait a few seconds, or use 'scripts/demo.sh open'"
+  fi
   if [ "$guarded" = false ]; then
     info "guardrails not installed: 'scripts/demo.sh guardrails' (only needed for act 5)"
   fi
+}
+
+# http://<load balancer IP or name> of the demo Service, "pending" while it has
+# none, empty when there is no LoadBalancer Service.
+env_url() { # <namespace>
+  local type addr
+  type=$(kubectl -n "$1" get svc "$DEMO" -o jsonpath='{.spec.type}' 2>/dev/null || true)
+  [ "$type" = LoadBalancer ] || return 0
+  addr=$(kubectl -n "$1" get svc "$DEMO" \
+    -o jsonpath='{.status.loadBalancer.ingress[0].ip}{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)
+  if [ -n "$addr" ]; then printf 'http://%s' "$addr"; else printf 'pending'; fi
 }
 
 cmd_open() {

@@ -48,7 +48,7 @@ Any NKP edition, from a copy of this repository ([guide](../../docs/guides/deplo
 
 ```bash
 scripts/demo.sh up --guardrails
-scripts/demo.sh open   # dev, staging, prod on localhost:8081-8083
+scripts/demo.sh status   # one URL per environment (LoadBalancer IP on NKP)
 ```
 
 ## Environment variables

@@ -76,7 +76,7 @@ One command, on any NKP edition (Starter, Pro, Ultimate) or any Kubernetes clust
 
 ```bash
 scripts/demo.sh up --guardrails   # Flux if missing, dev/staging/prod, admission guardrails
-scripts/demo.sh open              # localhost:8081 (dev), 8082 (staging), 8083 (prod)
+scripts/demo.sh status            # one URL per environment (LoadBalancer IP)
 ```
 
 The [deploy guide](../guides/deploy-on-nkp.md) covers the three paths:
