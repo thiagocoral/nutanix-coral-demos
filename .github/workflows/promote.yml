@@ -11,9 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       demo:
-        description: Demo directory under demos/ (e.g. hello-nkp)
+        description: Demo directory under demos/
         required: true
         type: string
+        default: hello-nkp
       from:
         description: Source environment
         type: choice
@@ -50,8 +51,11 @@ jobs:
             "dev>staging"|"staging>prod") ;;
             *) echo "::error::invalid promotion path $FROM -> $TO (use dev->staging or staging->prod)"; exit 1 ;;
           esac
-          [[ "$DEMO" =~ ^[a-z0-9-]+$ ]] || { echo "::error::invalid demo name"; exit 1; }
+          available=$(find demos -mindepth 2 -maxdepth 2 -name demo.yaml | cut -d/ -f2 | sort | paste -sd, -)
           dir="demos/$DEMO"
+          if [[ ! "$DEMO" =~ ^[a-z0-9-]+$ || ! -f "$dir/demo.yaml" ]]; then
+            echo "::error::unknown demo '$DEMO' - available: $available"; exit 1
+          fi
           app=$(yq '.app' "$dir/demo.yaml")
           src="$dir/deploy/overlays/$FROM/kustomization.yaml"
           image=$(APP="$app" yq '.images[] | select(.name == strenv(APP)) | .newName' "$src")
