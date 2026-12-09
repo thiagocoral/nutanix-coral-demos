@@ -61,11 +61,19 @@ signed images.
 
 ## Install on an NKP cluster
 
-Prerequisites:
+The simplest way works on any NKP edition. It installs Gatekeeper when the
+cluster has none, labels the demo namespaces and waits until everything is
+`Ready` ([deploy guide](../../docs/guides/deploy-on-nkp.md)):
+
+```bash
+scripts/demo.sh guardrails        # or, with the demo: scripts/demo.sh up --guardrails
+```
+
+By hand, the prerequisites are:
 
 - **Gatekeeper running.** It is an NKP platform application: check it is
   enabled for the workspace (Kommander UI → Workspace → Applications).
-  On other clusters, uncomment `guardrails-gatekeeper-install` in the Flux file.
+  On clusters without it, also apply `platform/gitops/flux/guardrails-gatekeeper.yaml`.
 - **Egress** from the Kyverno pods to `ghcr.io`, `rekor.sigstore.dev` and
   `tuf-repo-cdn.sigstore.dev`, to verify signatures.
 - **Demo namespaces labelled** with `demos.nutanix.com/environment`.

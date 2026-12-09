@@ -9,19 +9,13 @@
 ## Antes da demo (preparação, ~15 min)
 
 - [ ] Cluster NKP acessível (VPN conectada), contexto do `kubectl` configurado
-- [ ] hello-nkp implantado em dev, staging e prod ([como fazer](../../docs/pipeline/environments-and-promotion.md#deploying-on-nkp))
-- [ ] Três abas no navegador, uma por ambiente (`kubectl port-forward` nas portas 8081/8082/8083, ou Ingress)
+- [ ] hello-nkp e os guardrails implantados: `scripts/demo.sh up --guardrails` ([guia](../../docs/guides/deploy-on-nkp.md)), depois `scripts/demo.sh status`
+- [ ] Três abas no navegador, uma por ambiente: `scripts/demo.sh open` num terminal separado (localhost:8081/8082/8083)
 - [ ] Abas do GitHub: repositório, **Actions** e a última execução verde de `demo · hello-nkp`
 - [ ] Opcional: UI do Kommander aberta em Workspace → Projects → CD
 - [ ] Uma branch pronta para o ato 2: `git switch -c demo/leak`
-- [ ] Guardrails instalados para o ato 5 ([como fazer](../../platform/policies/README.md#install-on-an-nkp-cluster))
 - [ ] Imagem adulterada pronta para o ato 5: Actions → **demo · tampered image** → Run workflow, depois cole o comando `render-pods.sh` do resumo da execução
 
-```bash
-for e in dev:8081 staging:8082 prod:8083; do
-  kubectl -n hello-nkp-${e%%:*} port-forward svc/hello-nkp ${e##*:}:80 >/dev/null &
-done
-```
 
 ## Ato 1: O cenário (3 min)
 
@@ -71,7 +65,7 @@ NKP puxa a mudança. Por isso funciona atrás de VPN ou firewall, e não existe
 credencial do cluster no CI para ser roubada."
 
 **Mostrar:** a aba de dev atualiza com a nova mensagem e o novo SHA, enquanto
-staging e prod continuam iguais. Opcional: no Kommander, Project → CD mostra a sincronização.
+staging e prod continuam iguais. Para não esperar o intervalo do Flux, rode `scripts/demo.sh sync`. Opcional: no Kommander, Project → CD mostra a sincronização.
 
 Prova opcional:
 
@@ -92,7 +86,7 @@ que muda uma única linha: o digest em `overlays/staging`.
 bit, verificado de novo. O PR é a requisição de mudança: quem pediu, quem
 aprovou e o que exatamente mudou."
 
-**Fazer:** aprovar e fazer o merge. **Mostrar:** a aba de staging muda para a nova versão.
+**Fazer:** aprovar, fazer o merge e rodar `scripts/demo.sh sync`. **Mostrar:** a aba de staging muda para a nova versão.
 Repetir para prod se houver tempo (prod roda 2 réplicas, então o nome do pod alterna a cada refresh).
 
 ## Ato 5: O cluster diz não (4 min)
@@ -160,7 +154,7 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 | Pods em `ImagePullBackOff` | Pacote do GHCR privado: torne-o público ou crie um pull secret ([guia](../../docs/pipeline/environments-and-promotion.md#images-while-the-repo-is-private)) |
 | Overlay mostra `not-built-yet` | A esteira ainda não rodou na `main`: rode `demo · hello-nkp` manualmente |
 | promote: "not permitted to create pull requests" | Habilite conforme o [setup do GitHub](../../docs/guides/github-setup.md) |
-| Flux não sincroniza | `kubectl -n demos-gitops get gitrepositories,kustomizations`. Confira a credencial enquanto o repositório for privado |
+| Flux não sincroniza | `scripts/demo.sh status`, depois `scripts/demo.sh sync`. Confira a credencial (`GITHUB_TOKEN`) enquanto o repositório for privado |
 | G3 falha por CVE nova na imagem base | É um achado real: atualize a imagem base ou aceite temporariamente via `.trivyignore`, com justificativa |
 | Ato 5: tudo ADMITTED, até em prod | Guardrails não instalados ou namespace sem o label: `kubectl get ns hello-nkp-prod --show-labels` |
 | Ato 5: o pod assinado também é rejeitado | O Kyverno não consegue ler a assinatura: pacote do GHCR privado ou saída para o Sigstore bloqueada ([solução de problemas](../../platform/policies/README.md#troubleshooting)) |

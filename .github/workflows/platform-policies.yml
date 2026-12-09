@@ -7,12 +7,16 @@ on:
   push:
     branches: [main]
     paths:
+      - platform/gitops/**
+      - scripts/demo.sh
       - platform/policies/**
       - demos/*/deploy/**
       - .github/workflows/platform-policies.yml
       - .github/actions/setup-security-tools/**
   pull_request:
     paths:
+      - platform/gitops/**
+      - scripts/demo.sh
       - platform/policies/**
       - demos/*/deploy/**
       - .github/workflows/platform-policies.yml
@@ -110,3 +114,32 @@ jobs:
             checked=$((checked + 1))
           done
           [[ $checked -gt 0 ]] || echo "::notice::no demo has a dev image yet"
+
+  deploy-script:
+    name: "Deploy script · lint + Flux files"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: shellcheck (the script must also run on the bash of macOS)
+        run: |
+          shellcheck scripts/demo.sh
+          shellcheck --severity=warning platform/policies/demo/*.sh
+      - name: Every demo has a Flux file the script can read
+        run: |
+          set -euo pipefail
+          for demo in demos/*/; do
+            name=$(basename "$demo")
+            flux_file="platform/gitops/flux/$name.yaml"
+            [[ -f "$flux_file" ]] || { echo "::error::$flux_file missing"; exit 1; }
+            grep -q '^  url: https://github.com/' "$flux_file" || { echo "::error::$flux_file has no GitRepository url"; exit 1; }
+            for env in dev staging prod; do
+              yq -e "select(.kind == \"Namespace\" and .metadata.name == \"$name-$env\") | .metadata.labels[\"demos.nutanix.com/environment\"] == \"$env\"" \
+                "$flux_file" > /dev/null || { echo "::error::$flux_file: namespace $name-$env not labelled $env"; exit 1; }
+            done
+            echo "ok $flux_file"
+          done
+          scripts/demo.sh --help > /dev/null

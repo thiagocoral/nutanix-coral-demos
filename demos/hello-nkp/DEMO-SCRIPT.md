@@ -9,19 +9,13 @@
 ## Before the demo (preparation, ~15 min)
 
 - [ ] NKP cluster reachable (VPN up), `kubectl` context set
-- [ ] hello-nkp deployed in dev, staging and prod ([how](../../docs/pipeline/environments-and-promotion.md#deploying-on-nkp))
-- [ ] Three browser tabs, one per environment (`kubectl port-forward` on 8081/8082/8083, or Ingress)
+- [ ] hello-nkp and the guardrails deployed: `scripts/demo.sh up --guardrails` ([guide](../../docs/guides/deploy-on-nkp.md)), then `scripts/demo.sh status`
+- [ ] Three browser tabs, one per environment: `scripts/demo.sh open` in its own terminal (localhost:8081/8082/8083)
 - [ ] GitHub tabs: repo, **Actions**, last green run of `demo · hello-nkp`
 - [ ] Optional: Kommander UI open on the workspace → Projects → CD
 - [ ] A branch ready for act 2: `git switch -c demo/leak`
-- [ ] Guardrails installed for act 5 ([how](../../platform/policies/README.md#install-on-an-nkp-cluster))
 - [ ] Tampered image prepared for act 5: Actions → **demo · tampered image** → Run workflow, then paste the `render-pods.sh` command from its summary
 
-```bash
-for e in dev:8081 staging:8082 prod:8083; do
-  kubectl -n hello-nkp-${e%%:*} port-forward svc/hello-nkp ${e##*:}:80 >/dev/null &
-done
-```
 
 ## Act 1: The picture (3 min)
 
@@ -70,7 +64,7 @@ NKP pulls it. That is why this works behind a VPN or firewall, and why there
 are no cluster credentials in CI to steal."
 
 **Show:** the dev tab refreshes with the new message and SHA, while staging
-and prod are unchanged. Optionally, in Kommander: Project → CD shows the sync.
+and prod are unchanged. To skip Flux's polling interval, run `scripts/demo.sh sync`. Optionally, in Kommander: Project → CD shows the sync.
 
 Optional proof:
 
@@ -91,7 +85,7 @@ changes a single line: the digest in `overlays/staging`.
 verified again. The PR is the change request: who asked, who approved, and
 what exactly changed."
 
-**Do:** approve and merge. **Show:** the staging tab turns to the new version.
+**Do:** approve and merge, then `scripts/demo.sh sync`. **Show:** the staging tab turns to the new version.
 Repeat for prod if time allows (prod runs 2 replicas, so the pod name alternates on refresh).
 
 ## Act 5: The cluster says no (4 min)
@@ -157,7 +151,7 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 | Pods `ImagePullBackOff` | GHCR package private: make it public or add a pull secret ([guide](../../docs/pipeline/environments-and-promotion.md#images-while-the-repo-is-private)) |
 | Overlay shows `not-built-yet` | The pipeline has not run on `main` yet: run `demo · hello-nkp` manually |
 | promote: "not permitted to create pull requests" | Enable it in [GitHub setup](../../docs/guides/github-setup.md) |
-| Flux not syncing | `kubectl -n demos-gitops get gitrepositories,kustomizations`. Check the credential while the repo is private |
+| Flux not syncing | `scripts/demo.sh status`, then `scripts/demo.sh sync`. Check the credential (`GITHUB_TOKEN`) while the repo is private |
 | G3 fails on a new base image CVE | Real finding: bump the base image, or accept it temporarily via `.trivyignore` with a reason |
 | Act 5: everything ADMITTED, even in prod | Guardrails not installed, or the namespace label is missing: `kubectl get ns hello-nkp-prod --show-labels` |
 | Act 5: the signed pod is rejected too | Kyverno cannot read the signature: GHCR package private or Sigstore egress blocked ([guardrails troubleshooting](../../platform/policies/README.md#troubleshooting)) |
