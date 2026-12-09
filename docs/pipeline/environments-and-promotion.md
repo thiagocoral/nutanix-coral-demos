@@ -72,25 +72,17 @@ Continuous Deployment source points at its overlay path.
 
 ## Deploying on NKP
 
-**Option A: NKP UI (Kommander)**, one Project per environment:
-
-1. Workspace → **Projects** → create `hello-nkp-dev` (namespace `hello-nkp-dev`).
-2. In the project → **Continuous Deployment (CD)** → add a **GitOps source**:
-   repository `https://github.com/thiagocoral/nutanix-coral-demos`, branch
-   `main`, path `demos/hello-nkp/deploy/overlays/dev`. While the repo is
-   private, add a read-only credential (fine-grained PAT, *Contents: read*).
-3. Repeat for `staging` and `prod`.
-
-UI labels can change slightly between NKP versions. The concepts (Project →
-CD → GitOps source) stay the same.
-
-**Option B: plain Flux** (any cluster with Flux):
+One command, on any NKP edition (Starter, Pro, Ultimate) or any Kubernetes cluster:
 
 ```bash
-kubectl apply -f platform/gitops/flux/hello-nkp.yaml
+scripts/demo.sh up --guardrails   # Flux if missing, dev/staging/prod, admission guardrails
+scripts/demo.sh open              # localhost:8081 (dev), 8082 (staging), 8083 (prod)
 ```
 
-**Option C: no GitOps** (quick test):
+The [deploy guide](../guides/deploy-on-nkp.md) covers the three paths:
+**A** NKP UI (Projects → Continuous Deployment), **B** the script, **C** clusters without Flux.
+
+For a quick test without GitOps:
 
 ```bash
 kubectl create namespace hello-nkp-dev

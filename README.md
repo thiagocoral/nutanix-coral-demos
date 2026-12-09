@@ -53,6 +53,7 @@ What the audience sees: the same signed artifact moving from dev to staging to p
 demos/<demo>/          app/ · deploy/{base,overlays/{dev,staging,prod}} · demo.yaml · DEMO-SCRIPT*.md
 platform/              cluster-side pieces: GitOps sources, admission policies (level 3)
 docs/                  architecture, pipeline, guides, roadmap
+scripts/demo.sh        deploy a demo on any NKP: check · up · status · sync · open · down
 scripts/new-demo.py    scaffold a new demo from hello-nkp
 .github/workflows/     devsecops.yml (reusable), demo-<name>.yml (callers), promote.yml, platform-policies.yml
 ```
@@ -63,7 +64,7 @@ scripts/new-demo.py    scaffold a new demo from hello-nkp
 |---|---|
 | Run a demo for a customer | The demo's `DEMO-SCRIPT.md` / `DEMO-SCRIPT.pt-BR.md` |
 | Understand the pipeline | [Maturity model](docs/pipeline/maturity-model.md) · [Environments and promotion](docs/pipeline/environments-and-promotion.md) |
-| Deploy on NKP | [Deploying on NKP](docs/pipeline/environments-and-promotion.md#deploying-on-nkp) |
+| Deploy on NKP (any edition) | `scripts/demo.sh up` · [Deploy guide](docs/guides/deploy-on-nkp.md) |
 | Handle credentials | [Secrets guide](docs/guides/secrets.md) |
 | Turn on the cluster guardrails | [Admission guardrails](platform/policies/README.md) |
 | Use Harbor instead of GHCR | [Harbor on NKP](docs/guides/harbor-on-nkp.md) |

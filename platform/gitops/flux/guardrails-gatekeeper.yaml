@@ -1,0 +1,21 @@
+# Gatekeeper itself, only for clusters that do not have it. NKP Pro and
+# Ultimate ship Gatekeeper as a platform application: enable it there instead.
+# scripts/demo.sh applies this file when it finds no Gatekeeper. By hand:
+#
+#   kubectl apply -f platform/gitops/flux/guardrails.yaml
+#   kubectl apply -f platform/gitops/flux/guardrails-gatekeeper.yaml
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails-gatekeeper-install
+  namespace: demos-platform
+spec:
+  interval: 10m
+  serviceAccountName: guardrails-reconciler
+  sourceRef:
+    kind: GitRepository
+    name: nutanix-coral-demos
+  path: ./platform/policies/gatekeeper/install
+  prune: true
+  wait: true
+  timeout: 10m

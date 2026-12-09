@@ -1,15 +1,19 @@
-# Plain-Flux equivalent of what NKP "Continuous Deployment" creates for you.
-# Use it on any cluster with Flux (NKP workload clusters ship with it):
+# hello-nkp in three environments (dev, staging, prod), delivered by Flux.
+# The simplest way is the script, which also handles Flux, credentials and waits:
+#
+#   scripts/demo.sh up --demo hello-nkp   # guide: docs/guides/deploy-on-nkp.md
+#
+# By hand, on any cluster with Flux (NKP ships it):
 #
 #   kubectl apply -f platform/gitops/flux/hello-nkp.yaml
 #
-# While the repository is private, create the read-only credential first
+# While the repository is private, Flux needs a read-only credential
 # (fine-grained PAT with "Contents: read-only" on this repo only):
 #
 #   kubectl -n demos-gitops create secret generic github-readonly \
 #     --from-literal=username=git --from-literal=password=<PAT>
-#
-# and uncomment `secretRef` below. Remove it once the repo is public.
+#   kubectl -n demos-gitops patch gitrepository nutanix-coral-demos --type merge \
+#     -p '{"spec":{"secretRef":{"name":"github-readonly"}}}'
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -48,6 +52,57 @@ metadata:
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/audit: restricted
 ---
+# Flux applies the demo as this service account, which is `admin` in the demo
+# namespaces and nothing else. Naming it also works when Flux runs with
+# multi-tenancy lockdown, as it may on NKP.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: demos-reconciler
+  namespace: demos-gitops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demos-reconciler
+  namespace: hello-nkp-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: demos-reconciler
+    namespace: demos-gitops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demos-reconciler
+  namespace: hello-nkp-staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: demos-reconciler
+    namespace: demos-gitops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: demos-reconciler
+  namespace: hello-nkp-prod
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: demos-reconciler
+    namespace: demos-gitops
+---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -58,8 +113,6 @@ spec:
   url: https://github.com/thiagocoral/nutanix-coral-demos
   ref:
     branch: main
-  # secretRef:
-  #   name: github-readonly
   ignore: |
     /*
     !/demos/*/deploy/
@@ -71,6 +124,7 @@ metadata:
   namespace: demos-gitops
 spec:
   interval: 5m
+  serviceAccountName: demos-reconciler
   sourceRef:
     kind: GitRepository
     name: nutanix-coral-demos
@@ -86,6 +140,7 @@ metadata:
   namespace: demos-gitops
 spec:
   interval: 5m
+  serviceAccountName: demos-reconciler
   sourceRef:
     kind: GitRepository
     name: nutanix-coral-demos
@@ -101,6 +156,7 @@ metadata:
   namespace: demos-gitops
 spec:
   interval: 5m
+  serviceAccountName: demos-reconciler
   sourceRef:
     kind: GitRepository
     name: nutanix-coral-demos

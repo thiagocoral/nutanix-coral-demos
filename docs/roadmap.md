@@ -35,6 +35,9 @@ dev → staging → prod, with the same digest running in all three environments
   (`platform-policies.yml`)
 - ✅ Demo moment: a tampered image in the right registry is rejected in prod (G5)
 - 🔜 Validate on an NKP cluster from the Mac
+- 🔜 Deploy on any NKP edition with one command: [`scripts/demo.sh`](../scripts/demo.sh)
+  (installs Flux and Gatekeeper only when missing) or from the NKP UI
+  (Projects → CD). [Guide](guides/deploy-on-nkp.md). Validate on Starter, Pro and Ultimate
 - NetworkPolicy / Cilium + Hubble visualization, Falco runtime alert (G6)
 - Delivered as an **NKP custom catalog** (Git) so any workspace can enable it
 

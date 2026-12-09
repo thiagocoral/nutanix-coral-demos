@@ -44,12 +44,11 @@ PYTHONPATH=src uvicorn app.main:app --reload --port 8080
 
 ## Deploy on NKP
 
-See [environments and promotion](../../docs/pipeline/environments-and-promotion.md#deploying-on-nkp).
-Shortest path:
+Any NKP edition, from a copy of this repository ([guide](../../docs/guides/deploy-on-nkp.md)):
 
 ```bash
-kubectl apply -f platform/gitops/flux/hello-nkp.yaml
-kubectl -n hello-nkp-dev port-forward svc/hello-nkp 8080:80
+scripts/demo.sh up --guardrails
+scripts/demo.sh open   # dev, staging, prod on localhost:8081-8083
 ```
 
 ## Environment variables
