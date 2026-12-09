@@ -14,8 +14,8 @@
 #     (platform/gitops/flux/hello-nkp.yaml does it).
 #   - The GHCR package public, so Kyverno can read the signatures.
 #
-# While the repository is private, create the read-only credential in this
-# namespace too (same PAT as hello-nkp.yaml) and point the source at it:
+# Private forks only: create the read-only credential in this namespace too
+# (same PAT as hello-nkp.yaml) and point the source at it:
 #
 #   kubectl -n demos-platform create secret generic github-readonly \
 #     --from-literal=username=git --from-literal=password=<PAT>

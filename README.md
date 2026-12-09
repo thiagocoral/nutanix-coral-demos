@@ -6,7 +6,7 @@ Kubernetes Platform (NKP)** and combine products such as Nutanix Enterprise AI
 (NAI), Nutanix Unified Storage (NUS) and Nutanix Cloud Manager (NCM).
 
 Every demo is delivered by the same **open-source DevSecOps pipeline**, which is
-itself a demo: a template customers can adopt in phases, aligned to the
+itself a demo: a working reference you can see, run and explore, aligned to the
 [DevSecOps on NKP Ultimate reference architecture](docs/architecture.md).
 
 ## Demo catalog
@@ -71,9 +71,14 @@ scripts/new-demo.py    scaffold a new demo from hello-nkp
 | Configure a fork / new repo | [GitHub setup](docs/guides/github-setup.md) |
 | Add a demo | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
----
+## Disclaimer
 
-Maintained by the Nutanix Brasil SE team. Nutanix, NKP, NAI, NUS and NCM are
-trademarks of Nutanix, Inc. Third-party names belong to their owners. Demos are
-provided as-is for demonstration purposes. Validate versions and support
-matrices before proposing them to a customer.
+This repository is a **demonstration and learning resource**, maintained by the
+Nutanix Brasil SE team. It is **not a Nutanix product**, is not supported by
+Nutanix, and is not meant to be adopted as-is in production. It shows one way
+to build a DevSecOps pipeline on NKP so you can see it, run it and explore it.
+Validate versions and support matrices before proposing any design to a customer.
+
+Nutanix, NKP, NAI, NUS and NCM are trademarks of Nutanix, Inc. Third-party names
+belong to their owners. Code under the [MIT License](LICENSE). Security issues:
+see [SECURITY.md](SECURITY.md).

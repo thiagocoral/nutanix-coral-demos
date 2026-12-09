@@ -21,10 +21,20 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 ```
 
-## Before making the repository public
+## Making the repository public
 
-- [ ] `gitleaks git .` clean on the full history
-- [ ] No customer names, IPs, hostnames or HPOC details in docs or manifests
-- [ ] License chosen (check Nutanix guidance for employee-published repos)
-- [ ] Rulesets, code scanning and environments enabled (now free)
-- [ ] Remove `secretRef` from the Flux examples (public repos need no credential)
+Checked before publishing (Dec 2026):
+
+- [x] `gitleaks git` clean on the full history, all branches
+- [x] No customer names, IPs, hostnames or HPOC details in docs, manifests, images or PRs
+- [x] License: [MIT](../../LICENSE), with a disclaimer in the README (demo, not a Nutanix product)
+- [x] [SECURITY.md](../../SECURITY.md) for private reports
+- [x] Flux examples need no credential (kept only as a private-fork note)
+
+Right after publishing (Settings):
+
+- [ ] Code security → **Private vulnerability reporting**: enable
+- [ ] Rules → ruleset on `main` (PR + review + status checks, bypass for `github-actions[bot]`)
+- [ ] Code scanning: `upload-sarif: true` in the demo callers
+- [ ] Actions → General → *Require approval for first-time contributors* (default): keep it
+- [ ] Personal: *Keep my email addresses private* (Settings → Emails), so new commits use the noreply address

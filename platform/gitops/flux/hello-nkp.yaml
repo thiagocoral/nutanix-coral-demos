@@ -7,8 +7,8 @@
 #
 #   kubectl apply -f platform/gitops/flux/hello-nkp.yaml
 #
-# While the repository is private, Flux needs a read-only credential
-# (fine-grained PAT with "Contents: read-only" on this repo only):
+# The repository is public, so Flux needs no credential. A private fork needs a
+# read-only one (fine-grained PAT, "Contents: read-only", that repo only):
 #
 #   kubectl -n demos-gitops create secret generic github-readonly \
 #     --from-literal=username=git --from-literal=password=<PAT>
