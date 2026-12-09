@@ -148,10 +148,10 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 
 | Symptom | Fix |
 |---|---|
-| Pods `ImagePullBackOff` | GHCR package private: make it public or add a pull secret ([guide](../../docs/pipeline/environments-and-promotion.md#images-while-the-repo-is-private)) |
+| Pods `ImagePullBackOff` | The cluster cannot reach `ghcr.io`, or (forks) the GHCR package is private: make it public or add a pull secret ([guide](../../docs/pipeline/environments-and-promotion.md#private-forks-and-packages)) |
 | Overlay shows `not-built-yet` | The pipeline has not run on `main` yet: run `demo · hello-nkp` manually |
 | promote: "not permitted to create pull requests" | Enable it in [GitHub setup](../../docs/guides/github-setup.md) |
-| Flux not syncing | `scripts/demo.sh status`, then `scripts/demo.sh sync`. Check the credential (`GITHUB_TOKEN`) while the repo is private |
+| Flux not syncing | `scripts/demo.sh status`, then `scripts/demo.sh sync`. Check egress from the cluster to `github.com` |
 | G3 fails on a new base image CVE | Real finding: bump the base image, or accept it temporarily via `.trivyignore` with a reason |
 | Act 5: everything ADMITTED, even in prod | Guardrails not installed, or the namespace label is missing: `kubectl get ns hello-nkp-prod --show-labels` |
 | Act 5: the signed pod is rejected too | Kyverno cannot read the signature: GHCR package private or Sigstore egress blocked ([guardrails troubleshooting](../../platform/policies/README.md#troubleshooting)) |

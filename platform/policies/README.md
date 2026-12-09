@@ -87,10 +87,9 @@ kubectl get constraints                                # 12 = 4 rules x 3 enviro
 kubectl get imagevalidatingpolicies                    # 3 = 1 rule x 3 environments
 ```
 
-While the repository is private, Flux needs the `github-readonly` credential
-in `demos-platform` (see the header of `guardrails.yaml`).
-
-While the **GHCR package is private**, Kyverno also needs to pull signatures:
+In a **private fork**, Flux needs the `github-readonly` credential in
+`demos-platform` (see the header of `guardrails.yaml`), and while the fork's
+**GHCR package is private**, Kyverno also needs to pull signatures:
 
 ```bash
 kubectl -n kyverno create secret docker-registry ghcr-readonly \

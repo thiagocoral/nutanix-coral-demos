@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 Demo repository for Nutanix products (NKP, NAI, NUS, NCM, …), maintained by the
-Nutanix Brasil SE team, plus an open-source DevSecOps pipeline that is itself
-a customer-facing template. The repo is private for now and will become public.
+Nutanix Brasil SE team, plus an open-source DevSecOps pipeline that is itself a
+demo: a public reference that SEs, partners and customers can see, run and explore.
+It is never a product or something customers adopt as-is. MIT licensed.
 
 ## Conventions
 
@@ -19,7 +20,7 @@ a customer-facing template. The repo is private for now and will become public.
   Inputs reach `run:` scripts through `env:`, never `${{ }}` interpolation.
   Tool versions are pinned in `.github/actions/setup-security-tools/action.yml`.
 - Only free / open-source tooling. Note when a GitHub feature needs a paid
-  plan on private repos (rulesets, environments, code scanning).
+  plan on private repos (rulesets, environments, code scanning), e.g. for private forks.
 - The reference architecture is summarized in `docs/architecture.md`, with gates
   G1–G6 and stacks A–D. Map new work to it.
 

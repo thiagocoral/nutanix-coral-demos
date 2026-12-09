@@ -90,11 +90,13 @@ kubectl apply -k demos/hello-nkp/deploy/overlays/dev
 kubectl -n hello-nkp-dev port-forward svc/hello-nkp 8080:80
 ```
 
-## Images while the repo is private
+## Private forks and packages
 
-GHCR packages inherit the repository's visibility. Either make the package
-public (*Package settings → Change visibility*), which is the simplest option
-for demos, or create a pull secret in each namespace:
+This repository and its images are public, so the cluster needs no credential.
+In a private fork, `scripts/demo.sh` adds the Git credential from `GITHUB_TOKEN`.
+GHCR packages inherit the fork's visibility: either make the package public
+(*Package settings → Change visibility*), which is the simplest option for
+demos, or create a pull secret in each namespace:
 
 ```bash
 kubectl -n hello-nkp-dev create secret docker-registry ghcr-pull \

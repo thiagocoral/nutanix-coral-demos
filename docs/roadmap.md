@@ -57,7 +57,8 @@ dev → staging → prod, with the same digest running in all three environments
 
 ## M5 · Publish
 
-- Make the repository public; enable rulesets, code scanning, environments
+- ✅ Ready to publish: pre-publication checks, [MIT license](../LICENSE), disclaimer, [SECURITY.md](../SECURITY.md)
+- 🔜 Make the repository public; enable rulesets, code scanning, environments
 - Documentation site (MkDocs Material on GitHub Pages)
 - Contribution flow for the Nutanix Brasil SE team and partners
 

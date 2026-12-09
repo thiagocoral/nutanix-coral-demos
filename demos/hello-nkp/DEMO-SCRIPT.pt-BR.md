@@ -151,10 +151,10 @@ git push origin --delete demo/leak 2>/dev/null; git branch -D demo/leak
 
 | Sintoma | Correção |
 |---|---|
-| Pods em `ImagePullBackOff` | Pacote do GHCR privado: torne-o público ou crie um pull secret ([guia](../../docs/pipeline/environments-and-promotion.md#images-while-the-repo-is-private)) |
+| Pods em `ImagePullBackOff` | O cluster não alcança o `ghcr.io` ou (forks) o pacote do GHCR é privado: torne-o público ou crie um pull secret ([guia](../../docs/pipeline/environments-and-promotion.md#private-forks-and-packages)) |
 | Overlay mostra `not-built-yet` | A esteira ainda não rodou na `main`: rode `demo · hello-nkp` manualmente |
 | promote: "not permitted to create pull requests" | Habilite conforme o [setup do GitHub](../../docs/guides/github-setup.md) |
-| Flux não sincroniza | `scripts/demo.sh status`, depois `scripts/demo.sh sync`. Confira a credencial (`GITHUB_TOKEN`) enquanto o repositório for privado |
+| Flux não sincroniza | `scripts/demo.sh status`, depois `scripts/demo.sh sync`. Confira a saída do cluster para o `github.com` |
 | G3 falha por CVE nova na imagem base | É um achado real: atualize a imagem base ou aceite temporariamente via `.trivyignore`, com justificativa |
 | Ato 5: tudo ADMITTED, até em prod | Guardrails não instalados ou namespace sem o label: `kubectl get ns hello-nkp-prod --show-labels` |
 | Ato 5: o pod assinado também é rejeitado | O Kyverno não consegue ler a assinatura: pacote do GHCR privado ou saída para o Sigstore bloqueada ([solução de problemas](../../platform/policies/README.md#troubleshooting)) |
