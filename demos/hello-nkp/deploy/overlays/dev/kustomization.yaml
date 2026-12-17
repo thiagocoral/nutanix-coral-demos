@@ -29,4 +29,4 @@ patches:
 images:
   - name: hello-nkp
     newName: ghcr.io/thiagocoral/nutanix-coral-demos/hello-nkp
-    digest: sha256:3aa0b589231f4a094b61d4d48d91c1b64e89ee2df61ef877d1e7b5ba3348fa84
+    digest: sha256:4f1d2b05f2348c21d1a173e960ef4c751a67b667dbec8d4ce763e9a4831778b0
