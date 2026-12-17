@@ -1,7 +1,7 @@
 # nutanix-coral-demos
 
-Ready-to-run demos for the **Nutanix** portfolio, built for Nutanix SEs and
-partners to **show, replicate and learn**. Most demos run on **Nutanix
+Ready-to-run demos for the **Nutanix** portfolio, built for anyone who wants
+to **see, replicate and learn**. Most demos run on **Nutanix
 Kubernetes Platform (NKP)** and combine products such as Nutanix Enterprise AI
 (NAI), Nutanix Unified Storage (NUS) and Nutanix Cloud Manager (NCM).
 
@@ -64,6 +64,7 @@ scripts/new-demo.py    scaffold a new demo from hello-nkp
 |---|---|
 | Run a demo for a customer | The demo's `DEMO-SCRIPT.md` / `DEMO-SCRIPT.pt-BR.md` |
 | Understand the pipeline | [Maturity model](docs/pipeline/maturity-model.md) · [Environments and promotion](docs/pipeline/environments-and-promotion.md) |
+| Set up the pipeline and deploy apps on NKP, step by step | [Scripts guide](scripts/README.md) |
 | Deploy on NKP (any edition) | `scripts/demo.sh up` · [Deploy guide](docs/guides/deploy-on-nkp.md) |
 | Handle credentials | [Secrets guide](docs/guides/secrets.md) |
 | Turn on the cluster guardrails | [Admission guardrails](platform/policies/README.md) |
@@ -73,11 +74,12 @@ scripts/new-demo.py    scaffold a new demo from hello-nkp
 
 ## Disclaimer
 
-This repository is a **demonstration and learning resource**, maintained by the
-Nutanix Brasil SE team. It is **not a Nutanix product**, is not supported by
-Nutanix, and is not meant to be adopted as-is in production. It shows one way
-to build a DevSecOps pipeline on NKP so you can see it, run it and explore it.
-Validate versions and support matrices before proposing any design to a customer.
+This repository is an independent **demonstration and learning resource**. It
+is **not a Nutanix product**, and it is not affiliated with, endorsed by or
+supported by Nutanix, Inc. Everything here is provided "as is", without
+warranty of any kind, and its authors and contributors accept no liability for
+any use of it (see the [license](LICENSE)). It is not meant to be adopted as-is
+in production: validate versions and support matrices before using any of it.
 
 Nutanix, NKP, NAI, NUS and NCM are trademarks of Nutanix, Inc. Third-party names
 belong to their owners. Code under the [MIT License](LICENSE). Security issues:

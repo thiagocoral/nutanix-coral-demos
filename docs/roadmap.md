@@ -11,7 +11,7 @@ No deadlines. Each milestone produces something you can demo on its own.
 - Guides: secrets, Harbor (draft), GitHub setup
 - `scripts/new-demo.py` scaffolder
 
-**Validated on NKP (2026-11-12):** hello-nkp delivered end to end on an HPOC
+**Validated on NKP (2026-11-12):** hello-nkp delivered end to end on a lab
 NKP workload cluster (Kubernetes v1.35, Flux bundled with NKP), from the Mac with
 only `kubectl`: pipeline on `main`, GitOps to dev, then signed PR promotions
 dev → staging → prod, with the same digest running in all three environments.
@@ -23,7 +23,7 @@ dev → staging → prod, with the same digest running in all three environments
 - Documents stored in **Nutanix Objects** (S3), so the demo also covers NUS
 - Same pipeline and environments as hello-nkp. Endpoint and key supplied via
   `<app>-secrets` or entered in the UI
-- Demo scripts EN + PT-BR; partner-friendly lab guide
+- Demo scripts EN + PT-BR; step-by-step lab guide
 
 ## M2 · Level 3: platform guardrails (shield-right) · G5 ✅ ready for validation
 
@@ -45,7 +45,7 @@ dev → staging → prod, with the same digest running in all three environments
 
 - NCM Self-Service blueprint / runbook: "Give me a demo environment" →
   creates the NKP Project + CD source for a chosen demo and environment
-- Marketplace item for SEs and partners
+- Marketplace item to request a demo environment
 
 ## M4 · 100% on-prem pipeline (Stack A, air-gap ready)
 
@@ -60,7 +60,7 @@ dev → staging → prod, with the same digest running in all three environments
 - ✅ Ready to publish: pre-publication checks, [MIT license](../LICENSE), disclaimer, [SECURITY.md](../SECURITY.md)
 - 🔜 Make the repository public; enable rulesets, code scanning, environments
 - Documentation site (MkDocs Material on GitHub Pages)
-- Contribution flow for the Nutanix Brasil SE team and partners
+- Contribution flow for outside contributors
 
 ## Backlog / ideas
 

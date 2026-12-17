@@ -26,7 +26,7 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow \
 Checked before publishing (Dec 2026):
 
 - [x] `gitleaks git` clean on the full history, all branches
-- [x] No customer names, IPs, hostnames or HPOC details in docs, manifests, images or PRs
+- [x] No customer names, IPs, hostnames or lab details in docs, manifests, images or PRs
 - [x] License: [MIT](../../LICENSE), with a disclaimer in the README (demo, not a Nutanix product)
 - [x] [SECURITY.md](../../SECURITY.md) for private reports
 - [x] Flux examples need no credential (kept only as a private-fork note)

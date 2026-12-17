@@ -1,6 +1,6 @@
 # Using Harbor on NKP as the registry
 
-> **Status: draft.** Steps still need validation on an HPOC cluster. UI labels
+> **Status: draft.** Steps still need validation on an NKP cluster. UI labels
 > may differ between NKP versions.
 
 The pipeline publishes to GHCR by default. Switching to **Harbor**, which is
@@ -38,7 +38,7 @@ storage on **Nutanix Objects** (S3 bucket) and its database on **NDB**
 ## 3. Point the pipeline at Harbor
 
 Harbor must be reachable from the CI runners. GitHub-hosted runners cannot
-reach a cluster behind the Nutanix VPN, so this step goes together with
+reach a cluster behind a VPN, so this step goes together with
 **self-hosted runners on NKP** (ARC). See the [roadmap](../roadmap.md).
 
 Add repository secrets `HARBOR_USERNAME` and `HARBOR_PASSWORD` (robot

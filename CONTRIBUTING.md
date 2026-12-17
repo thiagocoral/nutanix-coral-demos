@@ -1,13 +1,13 @@
 # Contributing
 
-Thanks for helping build demos for the Nutanix community.
+Thanks for helping build these demos.
 
 ## Ground rules
 
 - **Language:** code, comments and docs in **English**. Every demo also has a
   Portuguese demo script (`DEMO-SCRIPT.pt-BR.md`).
 - **No secrets, no customer data:** no keys, customer names, IPs, hostnames
-  or HPOC details. Gitleaks runs in pre-commit and CI (gate G1).
+  or lab environment details. Gitleaks runs in pre-commit and CI (gate G1).
 - **Everything through PRs.** Use small PRs with one demo or one concern each.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org)
   (`feat(nai-chat): ...`, `fix(pipeline): ...`, `docs: ...`).
@@ -45,12 +45,12 @@ pip install pre-commit && pre-commit install   # gitleaks, ruff, yaml checks on 
 - [ ] Hardened deployment kept (non-root, read-only rootfs, resources, probes, NetworkPolicy)
 - [ ] README: what it shows, configuration, how to deploy
 - [ ] Demo scripts EN + PT-BR, with preparation, acts, reset and troubleshooting
-- [ ] A partner with no internal access can follow it (no internal-only links required)
+- [ ] Anyone outside your organization can follow it (no internal-only links required)
 
 ## Images and diagrams
 
 - **Diagrams are hand-written SVG** in `docs/images/` (or `demos/<demo>/images/`), so they stay
-  diffable and editable in any text editor. Keep the palette: Nutanix iris `#7855FA`,
+  diffable and editable in any text editor. Keep the palette: violet `#7855FA`,
   charcoal `#131313`, gates in red, planned items dashed.
 - Draw on an opaque white background so the image reads well in GitHub's light and dark themes.
 - **Screenshots** go in `demos/<demo>/images/` as `.jpg`/`.png`. No customer data, real
