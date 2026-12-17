@@ -1,8 +1,8 @@
 # Reference architecture: DevSecOps on NKP Ultimate
 
 This repository implements, step by step, the reference architecture
-*"DevSecOps de ponta a ponta integrado ao NKP Ultimate"* (Thiago Coral, Nutanix
-Brasil, Nov 2026). This page summarizes it and tracks what is implemented.
+*"DevSecOps de ponta a ponta integrado ao NKP Ultimate"* (Thiago Coral,
+Nov 2026). This page summarizes it and tracks what is implemented.
 
 ![DevSecOps pipeline overview](images/pipeline-overview.svg)
 
@@ -51,8 +51,8 @@ Runtime and scan findings feed back into the team backlog.
 ![GitOps delivery: CI never touches the cluster](images/gitops-flow.svg)
 
 The pipeline never connects to the cluster. That is what lets the same demo run
-on any NKP cluster that can reach GitHub and the registry, including HPOC
-clusters that are only reachable over the Nutanix VPN.
+on any NKP cluster that can reach GitHub and the registry, including lab
+clusters that are only reachable over a VPN.
 
 ## Solution stacks
 

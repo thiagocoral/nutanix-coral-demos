@@ -116,7 +116,7 @@ from real clusters (✅ found, ❌ absent, ? not checked yet):
 
 | | Starter | Pro | Ultimate | Notes |
 |---|---|---|---|---|
-| Flux preinstalled | ? | ? | ✅ | Validated on HPOC in M0. Missing → the script installs it |
+| Flux preinstalled | ? | ? | ✅ | Validated on a lab cluster in M0. Missing → the script installs it |
 | Gatekeeper | ? | ? | ? | Platform application. Missing → `--guardrails` installs it |
 | Projects + CD in the UI (path A) | ? | ? | ? | Higher editions only, according to the older DKP docs |
 | Flux multi-tenancy lockdown | ? | ? | ? | Handled: the demo names its own service account |

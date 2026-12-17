@@ -64,7 +64,7 @@ Merging that PR is the deployment. Its review is the approval record.
 
 | Option | When | Mapping |
 |---|---|---|
-| **One cluster, three namespaces** | Demos, HPOC, labs | Overlay namespaces `<app>-dev/staging/prod` |
+| **One cluster, three namespaces** | Demos and labs | Overlay namespaces `<app>-dev/staging/prod` |
 | **Workspaces per stage** | Customer reference (architecture doc) | Non-prod workspace (dev/staging projects) and prod workspace with stricter policies (Gatekeeper `deny`, Istio STRICT) |
 
 Both use the same overlays: in NKP, each environment is a **Project** whose

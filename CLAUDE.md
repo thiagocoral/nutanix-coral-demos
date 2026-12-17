@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-Demo repository for Nutanix products (NKP, NAI, NUS, NCM, …), maintained by the
-Nutanix Brasil SE team, plus an open-source DevSecOps pipeline that is itself a
-demo: a public reference that SEs, partners and customers can see, run and explore.
-It is never a product or something customers adopt as-is. MIT licensed.
+Independent demo repository for Nutanix products (NKP, NAI, NUS, NCM, …), plus an
+open-source DevSecOps pipeline that is itself a demo: a public reference that anyone
+can see, run and explore. It is not a Nutanix product, never something to adopt
+as-is, and the README disclaimer must stay. MIT licensed.
 
 ## Conventions
 
@@ -26,6 +26,6 @@ It is never a product or something customers adopt as-is. MIT licensed.
 
 ## Environment
 
-- Development happens on Windows, without docker or kubectl. NKP clusters (HPOC) are only
-  reachable from the maintainer's Mac over the Nutanix VPN, so validate there.
+- Development happens on Windows, without docker or kubectl. The lab NKP clusters are only
+  reachable from the maintainer's Mac over a VPN, so validate there.
 - Local checks: `pytest` and `ruff` in `demos/<name>/app`. Workflows are validated with actionlint.
